@@ -41,3 +41,7 @@ export function formatarDiaLongo(iso: ISODate): string {
 export function formatarMesCurto(iso: ISODate): string {
   return format(paraData(iso), "MMM/yy", { locale: ptBR });
 }
+
+export function nomeDoDiaDaSemana(iso: ISODate): string {
+  return format(paraData(iso), "EEEE", { locale: ptBR });
+}
