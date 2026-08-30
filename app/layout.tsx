@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  Instrument_Sans,
+  JetBrains_Mono,
+} from "next/font/google";
 
 import { RegistrarServiceWorker } from "@/components/shell/registrar-sw";
 import "./globals.css";
@@ -12,6 +16,13 @@ const bricolage = Bricolage_Grotesque({
 
 const instrumentSans = Instrument_Sans({
   variable: "--font-instrument-sans",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+/** A voz dos números e dos rótulos: painel de instrumento, não texto corrido. */
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains",
   subsets: ["latin"],
   display: "swap",
 });
@@ -52,7 +63,7 @@ export default function RootLayout({
     // as variáveis de fonte moram no html: é lá que o font-sans é aplicado
     <html
       lang="pt-BR"
-      className={`dark ${instrumentSans.variable} ${bricolage.variable}`}
+      className={`dark ${instrumentSans.variable} ${bricolage.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>

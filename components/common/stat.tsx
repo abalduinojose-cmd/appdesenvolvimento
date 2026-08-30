@@ -23,23 +23,14 @@ export function Indicador({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card px-4 py-3.5",
+        "superficie rounded-2xl border border-border bg-card px-4 py-4",
         className,
       )}
     >
-      <p className="text-[11px] tracking-wide text-muted-foreground uppercase">
-        {rotulo}
-      </p>
-      <p
-        className={cn(
-          "mt-1.5 font-heading text-xl font-semibold tabular-nums",
-          cores[tom],
-        )}
-      >
-        {valor}
-      </p>
+      <p className="rotulo-micro">{rotulo}</p>
+      <p className={cn("numero-hero mt-3 text-2xl", cores[tom])}>{valor}</p>
       {detalhe && (
-        <p className="mt-0.5 text-xs text-muted-foreground">{detalhe}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{detalhe}</p>
       )}
     </div>
   );

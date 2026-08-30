@@ -6,9 +6,14 @@ import { AlternarTema } from "@/components/shell/theme-toggle";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh">
+      {/* duas camadas: a luz que dá profundidade e a malha que dá contexto */}
       <div
         aria-hidden
         className="atmosfera pointer-events-none fixed inset-0 -z-10"
+      />
+      <div
+        aria-hidden
+        className="malha-de-fundo pointer-events-none fixed inset-0 -z-10"
       />
 
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-62 flex-col border-r border-sidebar-border bg-sidebar lg:flex">

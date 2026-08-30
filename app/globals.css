@@ -85,7 +85,8 @@
   --font-heading:
     var(--font-bricolage), var(--font-instrument-sans), ui-sans-serif,
     sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  --font-mono:
+    var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --brand-ink: #0a0a0e;
   --brand-blue: #1a1149;
@@ -112,6 +113,11 @@
   --border: #e0dcee;
   --input: #d7d2e8;
   --ring: #ff9d2e;
+
+  /* profundidade da superfície: elevação, não decoração */
+  --brilho-superficie: rgb(26 17 73 / 3%);
+  --realce-superficie: rgb(255 255 255 / 80%);
+  --malha: rgb(26 17 73 / 4%);
 
   --success: #0f8a5f;
   --success-soft: #d8f3e7;
@@ -167,6 +173,10 @@
   --input: #2a2550;
   --ring: #ff9d2e;
 
+  --brilho-superficie: rgb(255 255 255 / 3.5%);
+  --realce-superficie: rgb(255 255 255 / 6%);
+  --malha: rgb(255 255 255 / 3.5%);
+
   --success: #35c08a;
   --success-soft: #10281f;
   --warning: #ffc24b;
@@ -215,7 +225,7 @@
   h2,
   h3 {
     font-family: var(--font-heading);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
   /* número é dado, não texto: sempre alinhado em coluna */
   .tnum,
@@ -248,5 +258,124 @@
   }
   .area-segura-b {
     padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@layer components {
+  /*
+   * O rótulo curto é a voz do painel de instrumento: mono, caixa alta e
+   * espaçado. É o contraste com o display que dá hierarquia, não o tamanho
+   * sozinho.
+   */
+  .rotulo-micro {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .dado-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* Números grandes: peso 700 e salto de tamanho de verdade sobre o rótulo. */
+  .numero-hero {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.95;
+  }
+
+  /* Elevação por luz, no lugar de sombra pesada. */
+  .superficie {
+    background-image: linear-gradient(
+      to bottom,
+      var(--brilho-superficie),
+      transparent 140px
+    );
+    box-shadow: inset 0 1px 0 var(--realce-superficie);
+  }
+}
+
+@layer utilities {
+  /* Malha fina de fundo: contexto de painel, quase invisível. */
+  .malha-de-fundo {
+    background-image:
+      linear-gradient(to right, var(--malha) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--malha) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(120% 90% at 50% 0%, #000 0%, transparent 72%);
+  }
+
+  @keyframes surgir {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes crescer-barra {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(var(--fracao, 1));
+    }
+  }
+
+  /* Uma carga de página orquestrada rende mais que microinteração espalhada. */
+  .surge {
+    animation: surgir 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .entrada-escalonada > * {
+    animation: surgir 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .entrada-escalonada > *:nth-child(1) {
+    animation-delay: 30ms;
+  }
+  .entrada-escalonada > *:nth-child(2) {
+    animation-delay: 90ms;
+  }
+  .entrada-escalonada > *:nth-child(3) {
+    animation-delay: 150ms;
+  }
+  .entrada-escalonada > *:nth-child(4) {
+    animation-delay: 210ms;
+  }
+  .entrada-escalonada > *:nth-child(5) {
+    animation-delay: 270ms;
+  }
+  .entrada-escalonada > *:nth-child(6) {
+    animation-delay: 330ms;
+  }
+  .entrada-escalonada > *:nth-child(n + 7) {
+    animation-delay: 380ms;
+  }
+
+  .barra-preenchida {
+    transform-origin: left;
+    transform: scaleX(var(--fracao, 0));
+    animation: crescer-barra 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: 120ms;
+  }
+
+  /* Quem pediu menos movimento recebe o estado final, sem trajeto. */
+  @media (prefers-reduced-motion: reduce) {
+    .surge,
+    .entrada-escalonada > *,
+    .barra-preenchida {
+      animation: none;
+    }
   }
 }
