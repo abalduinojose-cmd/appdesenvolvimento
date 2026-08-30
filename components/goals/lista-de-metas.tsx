@@ -79,7 +79,6 @@ export function ListaDeMetas({
       descricao="Objetivos de prazo mais longo, acompanhados pelos hábitos e pelo financeiro."
       acoes={
         <Button
-          size="sm"
           variant="outline"
           disabled={areas.length === 0}
           onClick={() => setCriando(true)}
@@ -124,6 +123,7 @@ export function ListaDeMetas({
               <Button
                 variant="ghost"
                 size="icon"
+                className="size-9"
                 aria-label={`Editar ${meta.title}`}
                 onClick={() => setEmEdicao(meta)}
               >
@@ -132,6 +132,7 @@ export function ListaDeMetas({
               <Button
                 variant="ghost"
                 size="icon"
+                className="size-9"
                 aria-label={
                   arquivada
                     ? `Reativar ${meta.title}`
@@ -155,6 +156,7 @@ export function ListaDeMetas({
               <Button
                 variant="ghost"
                 size="icon"
+                className="size-9"
                 aria-label={`Excluir ${meta.title}`}
                 onClick={() => setParaExcluir(meta)}
               >

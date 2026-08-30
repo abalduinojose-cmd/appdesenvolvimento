@@ -255,7 +255,7 @@ export function FinanceiroRapido({
                   type="button"
                   onClick={() => remover(lancamento.id)}
                   aria-label="Excluir lançamento"
-                  className="shrink-0 text-muted-foreground transition-colors hover:text-danger"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-danger"
                 >
                   <Trash2 className="size-4" />
                 </button>

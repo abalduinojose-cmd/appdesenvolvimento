@@ -43,7 +43,7 @@ export function ListaDeAreas({
       titulo="Áreas"
       descricao="Cada hábito e cada meta pertence a uma área."
       acoes={
-        <Button size="sm" variant="outline" onClick={() => setCriando(true)}>
+        <Button variant="outline" onClick={() => setCriando(true)}>
           <Plus className="size-4" />
           Nova área
         </Button>
@@ -74,6 +74,7 @@ export function ListaDeAreas({
               <Button
                 variant="ghost"
                 size="icon"
+                className="size-9"
                 aria-label={`Editar ${area.name}`}
                 onClick={() => setEmEdicao(area)}
               >
@@ -82,6 +83,7 @@ export function ListaDeAreas({
               <Button
                 variant="ghost"
                 size="icon"
+                className="size-9"
                 aria-label={`Excluir ${area.name}`}
                 onClick={() => setParaExcluir(area)}
               >

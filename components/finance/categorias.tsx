@@ -46,7 +46,7 @@ export function CategoriasFinanceiras({
       titulo="Categorias"
       descricao="Uma categoria só pode ser excluída quando não tem mais lançamentos."
       acoes={
-        <Button size="sm" variant="outline" onClick={() => setCriando(true)}>
+        <Button variant="outline" onClick={() => setCriando(true)}>
           <Plus className="size-4" />
           Nova categoria
         </Button>
@@ -80,6 +80,7 @@ export function CategoriasFinanceiras({
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="size-9"
                       aria-label={`Editar ${categoria.name}`}
                       onClick={() => setEmEdicao(categoria)}
                     >
@@ -88,6 +89,7 @@ export function CategoriasFinanceiras({
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="size-9"
                       aria-label={`Excluir ${categoria.name}`}
                       onClick={() => setParaExcluir(categoria)}
                     >

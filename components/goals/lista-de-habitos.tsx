@@ -90,7 +90,6 @@ export function ListaDeHabitos({
       descricao="A janela e o alvo definem como cada hábito é cobrado no check-in."
       acoes={
         <Button
-          size="sm"
           variant="outline"
           disabled={areas.length === 0}
           onClick={() => setCriando(true)}
@@ -136,6 +135,7 @@ export function ListaDeHabitos({
               <Button
                 variant="ghost"
                 size="icon"
+                className="size-9"
                 aria-label={`Editar ${habito.title}`}
                 onClick={() => setEmEdicao(habito)}
               >
@@ -144,6 +144,7 @@ export function ListaDeHabitos({
               <Button
                 variant="ghost"
                 size="icon"
+                className="size-9"
                 aria-label={
                   habito.active
                     ? `Arquivar ${habito.title}`
@@ -164,6 +165,7 @@ export function ListaDeHabitos({
               <Button
                 variant="ghost"
                 size="icon"
+                className="size-9"
                 aria-label={`Excluir ${habito.title}`}
                 onClick={() => setParaExcluir(habito)}
               >

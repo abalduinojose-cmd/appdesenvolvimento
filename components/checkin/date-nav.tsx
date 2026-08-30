@@ -40,6 +40,7 @@ export function NavegacaoDeData({
         type="button"
         variant="ghost"
         size="icon"
+        className="size-10"
         aria-label="Dia anterior"
         onClick={() => ir(somarDias(data, -1))}
       >
@@ -58,7 +59,7 @@ export function NavegacaoDeData({
           onChange={(evento) => {
             if (evento.target.value) ir(evento.target.value);
           }}
-          className="w-full bg-transparent text-center text-sm font-medium text-foreground tabular-nums focus-visible:outline-none"
+          className="h-10 w-full bg-transparent text-center text-sm font-medium text-foreground tabular-nums focus-visible:outline-none"
         />
         <p className="truncate text-[11px] text-muted-foreground capitalize">
           {ehHoje ? "hoje" : formatarDiaLongo(data)}
@@ -70,6 +71,7 @@ export function NavegacaoDeData({
           type="button"
           variant="ghost"
           size="icon"
+          className="size-10"
           aria-label="Próximo dia"
           disabled
         >
@@ -89,6 +91,7 @@ export function NavegacaoDeData({
             type="button"
             variant="ghost"
             size="icon"
+            className="size-10"
             aria-label="Próximo dia"
             disabled={!podeAvancar}
             onClick={() => ir(somarDias(data, 1))}

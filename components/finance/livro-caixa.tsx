@@ -94,7 +94,6 @@ export function LivroCaixa({ lancamentos, categorias, intervalo }: Props) {
       acoes={
         <div className="flex gap-2">
           <Button
-            size="sm"
             variant="outline"
             onClick={baixarCsv}
             disabled={lancamentos.length === 0}
@@ -102,7 +101,7 @@ export function LivroCaixa({ lancamentos, categorias, intervalo }: Props) {
             <Download className="size-4" />
             CSV
           </Button>
-          <Button size="sm" onClick={() => setCriando(true)}>
+          <Button onClick={() => setCriando(true)}>
             <Plus className="size-4" />
             Lançar
           </Button>
@@ -158,7 +157,7 @@ export function LivroCaixa({ lancamentos, categorias, intervalo }: Props) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-8"
+                      className="size-9"
                       aria-label="Editar lançamento"
                       onClick={() => setEmEdicao(item)}
                     >
@@ -167,7 +166,7 @@ export function LivroCaixa({ lancamentos, categorias, intervalo }: Props) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-8"
+                      className="size-9"
                       aria-label="Excluir lançamento"
                       onClick={() => setParaExcluir(item)}
                     >
