@@ -74,11 +74,9 @@ export function PainelFinanceiro({ dados }: { dados: DadosFinanceiros }) {
         descricao={`Fechamento de ${rotuloDoMes(dados.mes)} comparado com ${rotuloDoMes(dados.anterior.mes)}.`}
       >
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-lg border border-border bg-secondary/20 px-3 py-2.5">
-            <p className="text-[11px] tracking-wide text-muted-foreground uppercase">
-              Receita
-            </p>
-            <p className="mt-1 font-heading text-lg font-semibold text-success tabular-nums">
+          <div className="rounded-xl border border-border bg-secondary/20 px-3.5 py-3">
+            <p className="rotulo-micro">Receita</p>
+            <p className="numero-hero mt-2.5 text-2xl text-success">
               {formatarReais(fechamento.receita)}
             </p>
             <div className="mt-1">
@@ -86,11 +84,9 @@ export function PainelFinanceiro({ dados }: { dados: DadosFinanceiros }) {
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-secondary/20 px-3 py-2.5">
-            <p className="text-[11px] tracking-wide text-muted-foreground uppercase">
-              Despesa
-            </p>
-            <p className="mt-1 font-heading text-lg font-semibold tabular-nums">
+          <div className="rounded-xl border border-border bg-secondary/20 px-3.5 py-3">
+            <p className="rotulo-micro">Despesa</p>
+            <p className="numero-hero mt-2.5 text-2xl">
               {formatarReais(fechamento.despesa)}
             </p>
             <div className="mt-1">
@@ -101,13 +97,11 @@ export function PainelFinanceiro({ dados }: { dados: DadosFinanceiros }) {
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-secondary/20 px-3 py-2.5">
-            <p className="text-[11px] tracking-wide text-muted-foreground uppercase">
-              Saldo
-            </p>
+          <div className="rounded-xl border border-border bg-secondary/20 px-3.5 py-3">
+            <p className="rotulo-micro">Saldo</p>
             <p
               className={cn(
-                "mt-1 font-heading text-lg font-semibold tabular-nums",
+                "numero-hero mt-2.5 text-2xl",
                 fechamento.saldo >= 0 ? "text-success" : "text-danger",
               )}
             >

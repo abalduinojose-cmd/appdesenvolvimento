@@ -21,7 +21,8 @@ import { Streaks, type LinhaDeStreak } from "@/components/dashboard/streaks";
 import { PainelVazio } from "@/components/dashboard/vazio";
 import { repositorio } from "@/lib/data";
 import type { Habit } from "@/lib/data/types";
-import { hojeISO, type ISODate } from "@/lib/date";
+import { formatarDiaLongo, hojeISO, type ISODate } from "@/lib/date";
+import { formatarNumero, formatarReais } from "@/lib/format";
 import {
   estadoPorSemana,
   mediaMovel,
@@ -98,8 +99,9 @@ export default async function PaginaDoPainel() {
     return (
       <>
         <CabecalhoDaPagina
+          kicker={formatarDiaLongo(hoje)}
           titulo="Painel"
-          descricao="Visão geral das metas, hábitos e finanças."
+          descricao="O painel ganha forma no primeiro check-in."
         />
         <PainelVazio />
       </>
@@ -200,14 +202,27 @@ export default async function PaginaDoPainel() {
 
   const dadosFinanceiros = montarFinanceiro(lancamentos, categorias, hoje);
 
+  // a descrição do topo é dado ao vivo, não frase de enfeite
+  const cartoes = grupos.flatMap((grupo) => grupo.cartoes);
+  const batidosHoje = cartoes.filter(
+    (cartao) => cartao.progresso.realizado >= cartao.progresso.alvo,
+  ).length;
+
+  const linhaDeSinal = [
+    `${formatarNumero(batidosHoje)} de ${formatarNumero(cartoes.length)} alvos batidos`,
+    `${formatarNumero(resumo.diasPreenchidos)} de ${formatarNumero(resumo.diasDecorridos)} dias preenchidos na semana`,
+    `saldo de ${formatarReais(dadosFinanceiros.fechamento.saldo)} no mês`,
+  ].join(" · ");
+
   return (
     <>
       <CabecalhoDaPagina
+        kicker={formatarDiaLongo(hoje)}
         titulo="Painel"
-        descricao="Visão geral das metas, hábitos e finanças."
+        descricao={linhaDeSinal}
       />
 
-      <div className="space-y-4">
+      <div className="entrada-escalonada space-y-4">
         <CardsDeMeta grupos={grupos} />
 
         <div className="grid gap-4 lg:grid-cols-2">

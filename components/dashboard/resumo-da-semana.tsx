@@ -45,23 +45,19 @@ export function ResumoDaSemana({ resumo }: { resumo: ResumoSemanal }) {
       descricao={`De ${formatarDiaCurto(resumo.inicio)} a ${formatarDiaCurto(resumo.fim)}, comparado com a semana anterior.`}
     >
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg border border-border bg-secondary/20 px-3 py-2.5">
-          <p className="text-[11px] tracking-wide text-muted-foreground uppercase">
-            Dias preenchidos
-          </p>
-          <p className="mt-1 font-heading text-lg font-semibold tabular-nums">
+        <div className="rounded-xl border border-border bg-secondary/20 px-3.5 py-3">
+          <p className="rotulo-micro">Dias preenchidos</p>
+          <p className="numero-hero mt-2.5 text-2xl">
             {formatarNumero(resumo.diasPreenchidos)}
-            <span className="text-sm font-normal text-muted-foreground">
+            <span className="text-base font-medium text-muted-foreground">
               /{formatarNumero(resumo.diasDecorridos)}
             </span>
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-secondary/20 px-3 py-2.5">
-          <p className="text-[11px] tracking-wide text-muted-foreground uppercase">
-            Nota média
-          </p>
-          <p className="mt-1 flex items-baseline gap-2 font-heading text-lg font-semibold tabular-nums">
+        <div className="rounded-xl border border-border bg-secondary/20 px-3.5 py-3">
+          <p className="rotulo-micro">Nota média</p>
+          <p className="numero-hero mt-2.5 flex items-baseline gap-2 text-2xl">
             {resumo.notaMedia === null
               ? "sem dado"
               : formatarNumero(resumo.notaMedia, 1)}
@@ -86,7 +82,7 @@ export function ResumoDaSemana({ resumo }: { resumo: ResumoSemanal }) {
             <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
               <span className="min-w-0 truncate">{habito.titulo}</span>
               <span className="flex shrink-0 items-center gap-2">
-                <span className="text-muted-foreground tabular-nums">
+                <span className="dado-mono text-muted-foreground">
                   {formatarNumero(habito.realizado)}/
                   {formatarNumero(habito.alvo)}
                   {habito.unidade ? ` ${habito.unidade}` : ""}

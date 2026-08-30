@@ -54,7 +54,7 @@ function Sinal({ cartao }: { cartao: CartaoDeMeta }) {
     return (
       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
         <TrendingUp className="size-3.5" />
-        faltam {formatarNumero(ritmo.restante)} {habito.unit ?? ""} hoje
+        faltam {formatarNumero(ritmo.restante)} {habito.unit ?? ""}
       </span>
     );
   }
@@ -92,11 +92,13 @@ function Cartao({ cartao }: { cartao: CartaoDeMeta }) {
       : "atencao";
 
   return (
-    <li className="rounded-lg border border-border bg-secondary/20 p-3.5">
+    <li className="rounded-xl border border-border bg-secondary/20 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{habito.title}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="truncate font-heading text-[15px] font-bold">
+            {habito.title}
+          </p>
+          <p className="dado-mono mt-1 text-[11px] text-muted-foreground">
             {habito.unit
               ? `${formatarNumero(habito.target)} ${habito.unit}`
               : `${formatarNumero(habito.target)}x`}{" "}
@@ -116,16 +118,16 @@ function Cartao({ cartao }: { cartao: CartaoDeMeta }) {
         )}
       </div>
 
-      <div className="mt-3 flex items-baseline justify-between gap-2">
-        <span className="font-heading text-lg font-semibold tabular-nums">
+      <div className="mt-4 flex items-baseline justify-between gap-2">
+        <span className="numero-hero text-[28px]">
           {formatarNumero(progresso.realizado)}
-          <span className="text-sm font-normal text-muted-foreground">
+          <span className="text-base font-medium text-muted-foreground">
             /{formatarNumero(progresso.alvo)} {habito.unit ?? ""}
           </span>
         </span>
         <span
           className={cn(
-            "text-sm font-medium tabular-nums",
+            "dado-mono text-sm",
             cumprido ? "text-success" : "text-muted-foreground",
           )}
         >
@@ -133,12 +135,15 @@ function Cartao({ cartao }: { cartao: CartaoDeMeta }) {
         </span>
       </div>
 
-      <BarraDeProgresso className="mt-2" fracao={progresso.fracao} tom={tom} />
+      <BarraDeProgresso
+        className="mt-3"
+        espessa
+        fracao={progresso.fracao}
+        tom={tom}
+      />
 
-      <p className="mt-2 text-[11px] text-muted-foreground">
-        {rotuloDaJanela(habito.period)}
-      </p>
-      <div className="mt-1">
+      <p className="rotulo-micro mt-3">{rotuloDaJanela(habito.period)}</p>
+      <div className="mt-1.5">
         <Sinal cartao={cartao} />
       </div>
     </li>
@@ -151,9 +156,9 @@ export function CardsDeMeta({ grupos }: { grupos: GrupoDeMetas[] }) {
       {grupos.map((grupo) => (
         <section
           key={grupo.areaId}
-          className="min-w-0 rounded-xl border border-border bg-card p-4 lg:p-5"
+          className="superficie min-w-0 rounded-2xl border border-border bg-card p-4 lg:p-5"
         >
-          <h2 className="mb-3 flex items-center gap-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          <h2 className="rotulo-micro mb-3.5 flex items-center gap-2">
             <span
               aria-hidden
               className="size-1.5 rounded-full"

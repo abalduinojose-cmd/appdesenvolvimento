@@ -34,7 +34,7 @@ export function Streaks({ linhas }: { linhas: LinhaDeStreak[] }) {
 
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 text-sm font-medium tabular-nums",
+                  "dado-mono inline-flex items-center gap-1 text-sm",
                   linha.streak.atual > 0
                     ? "text-warning"
                     : "text-muted-foreground",
@@ -44,7 +44,7 @@ export function Streaks({ linhas }: { linhas: LinhaDeStreak[] }) {
                 {formatarContagem(linha.streak.atual, linha.streak.unidade)}
               </span>
 
-              <span className="w-24 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+              <span className="dado-mono w-24 shrink-0 text-right text-xs text-muted-foreground">
                 {noRecorde
                   ? "no recorde"
                   : `recorde ${formatarContagem(linha.streak.recorde, linha.streak.unidade)}`}

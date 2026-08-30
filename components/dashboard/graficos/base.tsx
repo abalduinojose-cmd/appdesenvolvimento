@@ -14,7 +14,9 @@ export const COR_DO_EIXO = "var(--muted-foreground)";
 
 export const EIXO = {
   stroke: COR_DO_EIXO,
-  fontSize: 11,
+  fontSize: 10,
+  // eixo em mono: número de gráfico é dado, não texto
+  fontFamily: "var(--font-mono)",
   tickLine: false,
   axisLine: false,
 } as const;
@@ -104,7 +106,7 @@ export function TooltipDoGrafico({
               style={{ backgroundColor: item.cor }}
             />
             <span className="flex-1">{item.nome}</span>
-            <span className="font-medium tabular-nums">
+            <span className="dado-mono font-medium">
               {item.valor === null
                 ? "sem dado"
                 : formatarParaTooltip(formatoDeValor, item.valor)}
