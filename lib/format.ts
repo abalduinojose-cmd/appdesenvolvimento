@@ -81,3 +81,12 @@ const numeroCompacto = new Intl.NumberFormat("pt-BR", {
 export function formatarNumeroCompacto(valor: number): string {
   return numeroCompacto.format(valor);
 }
+
+/** Tira acento e caixa para a busca não depender de digitação exata. */
+export function normalizarParaBusca(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
