@@ -109,16 +109,74 @@ em produção.
 
 Para mudar a marca, edite `scripts/gerar-icones.mjs` e rode `npm run icones`.
 
-## Supabase e deploy
+## Supabase
 
-Entram na última fase. O `.env.example` já lista as variáveis que serão
-necessárias:
+O app roda sem Supabase: sem as variáveis, ele usa a base local e não pede
+login. Assim que `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+existirem, o mesmo código passa a falar com o Postgres e o login vira
+obrigatório. Quem decide é `lib/data/index.ts`, e nenhuma tela muda.
 
+### 1. Criar o projeto
+
+1. Em [supabase.com](https://supabase.com), crie um projeto na região
+   South America (São Paulo).
+2. Em **Project Settings → API**, copie a _Project URL_ e a chave _anon
+   public_.
+3. Crie o `.env.local` a partir do `.env.example` e cole as duas.
+
+### 2. Rodar as migrations
+
+Com a CLI do Supabase instalada:
+
+```bash
+npx supabase link --project-ref SEU_REF
+npx supabase db push
 ```
-NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY
-SUPABASE_SERVICE_ROLE_KEY
-NEXT_PUBLIC_SITE_URL
+
+As migrations em `supabase/migrations/` criam, nesta ordem: o schema com os
+enums, as tabelas e os índices; a RLS de todas as tabelas; as funções
+`habit_streaks` e `habit_period_progress` e as views `goal_progress`,
+`finance_monthly` e `finance_monthly_by_category`; e a configuração inicial.
+
+Não é preciso rodar seed em produção: o gatilho `handle_new_user` cria o
+profile e semeia as áreas, os hábitos, a meta financeira e as categorias no
+momento em que a conta nasce. O `supabase/seed.sql` serve para reconfigurar um
+usuário que já existe no banco local.
+
+### 3. Ligar o e-mail
+
+Em **Authentication → URL Configuration**, ponha a URL do app em _Site URL_ e
+adicione `SUA_URL/auth/confirm` em _Redirect URLs_. O magic link cai em
+`app/auth/confirm/route.ts`, que troca o token pela sessão no servidor.
+
+### 4. Gerar os tipos
+
+```bash
+npm run tipos
 ```
 
-Nenhuma chave é versionada.
+Isso escreve `lib/data/types.gerados.ts`. Compare com `lib/data/types.ts`, que
+foi escrito à mão espelhando o schema: qualquer divergência aparece no
+compilador.
+
+### Testar o isolamento
+
+Crie uma segunda conta com outro e-mail e confirme que ela abre o app vazio,
+com a própria configuração inicial. Nenhum dado da primeira conta pode
+aparecer, porque a RLS filtra no banco e não no código.
+
+## GitHub e Vercel
+
+O CI em `.github/workflows/ci.yml` roda `install`, `typecheck`, `lint`,
+`format:check` e `test` em PR e em push na `main`.
+
+```bash
+gh repo create painel-metas --private --source . --push
+```
+
+Depois, em **Settings → Branches**, proteja a `main` exigindo o CI verde. Na
+Vercel, importe o repositório e configure as mesmas variáveis do `.env.local`,
+com `NEXT_PUBLIC_SITE_URL` apontando para a URL de produção.
+
+Nenhuma chave é versionada. A `service_role` não é usada em nenhum caminho de
+runtime do app: quem separa os dados é a RLS, com a chave anônima e a sessão.
