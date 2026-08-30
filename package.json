@@ -13,10 +13,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "seed": "node -e \"require('node:fs').rmSync('.data',{recursive:true,force:true})\" && echo base local removida, sera semeada no proximo acesso",
-    "icones": "node scripts/gerar-icones.mjs"
+    "icones": "node scripts/gerar-icones.mjs",
+    "tipos": "supabase gen types typescript --linked > lib/data/types.gerados.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
+    "@supabase/ssr": "^0.12.5",
+    "@supabase/supabase-js": "^2.112.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
