@@ -110,11 +110,11 @@ export function CartaoDeHabitoDoDia({
   }
 
   return (
-    <li className="rounded-xl border border-border bg-card p-4">
+    <li className="superficie rounded-2xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium">{habito.title}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="font-heading text-[15px] font-bold">{habito.title}</p>
+          <p className="dado-mono mt-1 text-[11px] text-muted-foreground">
             {unidade
               ? `${formatarNumero(habito.target)} ${unidade}`
               : `${formatarNumero(habito.target)}x`}{" "}
@@ -148,13 +148,11 @@ export function CartaoDeHabitoDoDia({
               onFocus={(evento) => evento.currentTarget.select()}
               aria-label={`${habito.title} neste dia`}
               className={cn(
-                "h-12 w-24 rounded-lg border border-input bg-secondary/40 text-center text-2xl font-semibold tabular-nums focus-visible:border-primary focus-visible:outline-none",
+                "numero-hero h-16 w-28 rounded-xl border border-input bg-secondary/40 text-center text-[34px] focus-visible:border-primary focus-visible:outline-none",
                 "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
               )}
             />
-            {unidade && (
-              <span className="text-sm text-muted-foreground">{unidade}</span>
-            )}
+            {unidade && <span className="rotulo-micro">{unidade}</span>}
           </div>
 
           <div className="mt-2 flex flex-wrap gap-2">
@@ -163,7 +161,7 @@ export function CartaoDeHabitoDoDia({
                 key={passo}
                 type="button"
                 onClick={() => definir(quantidade + passo)}
-                className="h-9 rounded-lg border border-border bg-secondary/40 px-3 text-sm font-medium text-muted-foreground tabular-nums transition-colors hover:border-input hover:text-foreground"
+                className="dado-mono h-9 rounded-lg border border-border bg-secondary/40 px-3 text-sm text-muted-foreground transition hover:border-input hover:text-foreground active:scale-[0.96]"
               >
                 +{passo}
               </button>
@@ -172,7 +170,7 @@ export function CartaoDeHabitoDoDia({
               <button
                 type="button"
                 onClick={() => definir(atalhoDeFechamento)}
-                className="h-9 rounded-lg border border-primary/40 px-3 text-sm font-medium text-primary tabular-nums transition-colors hover:bg-primary/10"
+                className="dado-mono h-9 rounded-lg border border-primary/40 px-3 text-sm text-primary transition hover:bg-primary/10 active:scale-[0.96]"
               >
                 {ehJanelaLonga ? "completar" : "alvo"}{" "}
                 {formatarNumero(atalhoDeFechamento)}

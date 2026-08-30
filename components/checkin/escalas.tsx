@@ -50,7 +50,7 @@ function EscalaDeIcones({
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-sm font-medium">{rotulo}</span>
+        <span className="rotulo-micro">{rotulo}</span>
         <span className="text-xs text-muted-foreground">
           {escolhida ? escolhida.legenda : "sem resposta"}
         </span>
@@ -69,7 +69,7 @@ function EscalaDeIcones({
               aria-pressed={ativo}
               onClick={() => aoEscolher(ativo ? null : opcao.valor)}
               className={cn(
-                "flex h-12 items-center justify-center rounded-lg border transition-colors",
+                "flex h-12 items-center justify-center rounded-xl border transition active:scale-[0.96]",
                 ativo
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-secondary/40 text-muted-foreground hover:border-input hover:text-foreground",
@@ -130,8 +130,8 @@ export function EscalaDeNota({
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-sm font-medium">Nota do dia</span>
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span className="rotulo-micro">Nota do dia</span>
+        <span className="dado-mono text-xs text-muted-foreground">
           {valor ? `${valor} de 10` : "sem resposta"}
         </span>
       </div>
@@ -148,7 +148,7 @@ export function EscalaDeNota({
               aria-pressed={ativo}
               onClick={() => aoEscolher(ativo ? null : nota)}
               className={cn(
-                "h-11 rounded-lg border text-sm font-medium tabular-nums transition-colors",
+                "dado-mono h-11 rounded-xl border text-sm transition active:scale-[0.96]",
                 ativo
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-secondary/40 text-muted-foreground hover:border-input hover:text-foreground",

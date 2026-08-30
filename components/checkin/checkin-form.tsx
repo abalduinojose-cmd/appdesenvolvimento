@@ -12,6 +12,7 @@ import {
   EscalaDeNota,
 } from "@/components/checkin/escalas";
 import { CartaoDeHabitoDoDia } from "@/components/checkin/habito-card";
+import { HeroDoDia } from "@/components/checkin/hero-do-dia";
 import { ResumoDoDiaSalvo } from "@/components/checkin/resumo";
 import type {
   GrupoDeHabitos,
@@ -28,10 +29,18 @@ type Props = {
   data: ISODate;
   grupos: GrupoDeHabitos[];
   dia: DailyEntry | null;
+  /** O seletor de data entra dentro do bloco de topo, não como caixa separada. */
+  navegacao: React.ReactNode;
   children?: React.ReactNode;
 };
 
-export function FormularioDeCheckin({ data, grupos, dia, children }: Props) {
+export function FormularioDeCheckin({
+  data,
+  grupos,
+  dia,
+  navegacao,
+  children,
+}: Props) {
   const [resumo, setResumo] = useState<ResumoDoCheckin | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
@@ -99,7 +108,12 @@ export function FormularioDeCheckin({ data, grupos, dia, children }: Props) {
     formState.errors.habitos?.message;
 
   return (
-    <form onSubmit={handleSubmit(aoEnviar)} className="space-y-5">
+    <form
+      onSubmit={handleSubmit(aoEnviar)}
+      className="entrada-escalonada space-y-5"
+    >
+      <HeroDoDia cartoes={cartoes} control={control} navegacao={navegacao} />
+
       {grupos.length === 0 && (
         <p className="rounded-xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
           Nenhum hábito ativo ainda.{" "}
@@ -112,7 +126,7 @@ export function FormularioDeCheckin({ data, grupos, dia, children }: Props) {
 
       {grupos.map((grupo) => (
         <section key={grupo.areaId}>
-          <h2 className="mb-2 flex items-center gap-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          <h2 className="rotulo-micro mb-2.5 flex items-center gap-2">
             <span
               aria-hidden
               className="size-1.5 rounded-full"
@@ -136,8 +150,8 @@ export function FormularioDeCheckin({ data, grupos, dia, children }: Props) {
         </section>
       ))}
 
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4">
-        <h2 className="font-heading text-sm font-semibold">Como foi o dia</h2>
+      <section className="superficie space-y-5 rounded-2xl border border-border bg-card p-4 lg:p-5">
+        <h2 className="font-heading text-[15px] font-bold">Como foi o dia</h2>
 
         <EscalaDeHumor
           valor={humor}

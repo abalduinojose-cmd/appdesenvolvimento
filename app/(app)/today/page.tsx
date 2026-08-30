@@ -90,29 +90,31 @@ export default async function PaginaDeHoje({ searchParams }: Props) {
   return (
     <>
       <CabecalhoDaPagina
-        titulo="Check-in"
-        descricao={formatarDiaLongo(data)}
+        kicker={data === hoje ? "Check-in de hoje" : "Check-in"}
+        titulo={formatarDiaLongo(data)}
         acoes={
           <Badge
             variant={dia ? "secondary" : "outline"}
-            className="font-normal"
+            className="dado-mono font-normal"
           >
             {dia ? "dia preenchido" : "dia em aberto"}
           </Badge>
         }
       />
 
-      <div className="space-y-5">
-        <NavegacaoDeData data={data} hoje={hoje} />
-
-        <FormularioDeCheckin key={data} data={data} grupos={grupos} dia={dia}>
-          <FinanceiroRapido
-            data={data}
-            categorias={categorias}
-            lancamentos={lancamentos}
-          />
-        </FormularioDeCheckin>
-      </div>
+      <FormularioDeCheckin
+        key={data}
+        data={data}
+        grupos={grupos}
+        dia={dia}
+        navegacao={<NavegacaoDeData data={data} hoje={hoje} />}
+      >
+        <FinanceiroRapido
+          data={data}
+          categorias={categorias}
+          lancamentos={lancamentos}
+        />
+      </FormularioDeCheckin>
     </>
   );
 }

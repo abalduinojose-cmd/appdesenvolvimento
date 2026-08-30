@@ -31,10 +31,7 @@ export function NavegacaoDeData({
 
   return (
     <div
-      className={cn(
-        "flex items-center gap-2 rounded-xl border border-border bg-card p-2",
-        pendente && "opacity-60",
-      )}
+      className={cn("-mx-1 flex items-center gap-2", pendente && "opacity-60")}
     >
       <Button
         type="button"
