@@ -46,7 +46,10 @@ export async function carregarBanco(): Promise<BancoLocal> {
       // sem arquivo ainda: cai na semente
     }
 
-    const banco = gerarBancoLocal();
+    // COM_HISTORICO=1 semeia um ano de dados falsos para ver as telas cheias
+    const banco = gerarBancoLocal(undefined, {
+      comHistorico: process.env.COM_HISTORICO === "1",
+    });
     await gravar(banco);
     emMemoria = banco;
     return banco;

@@ -24,6 +24,7 @@ import type {
   UUID,
 } from "@/lib/data/types";
 import type { ISODate } from "@/lib/date";
+import { DONO } from "@/lib/supabase/config";
 import { clienteDeServidor } from "@/lib/supabase/server";
 
 type Resposta<T> = { data: T | null; error: { message: string } | null };
@@ -44,27 +45,22 @@ function conferir(
     throw new ErroDeRegra(`${contexto}: ${resposta.error.message}`);
 }
 
-async function usuarioAtual(): Promise<UUID> {
-  const supabase = await clienteDeServidor();
-  const { data, error } = await supabase.auth.getUser();
-
-  if (error || !data.user) {
-    throw new ErroDeRegra("Sessão expirada. Entre de novo para continuar.");
-  }
-
-  return data.user.id;
+/**
+ * Sem login não há sessão para consultar: o dono é o mesmo sempre, e espelha
+ * public.dono() no banco.
+ */
+function usuarioAtual(): UUID {
+  return DONO;
 }
 
 /**
  * Adapter do Supabase. Fala o mesmo contrato da implementação local, então a
  * troca acontece só em lib/data/index.ts.
- *
- * Nenhuma consulta filtra por user_id à mão: quem separa os dados é a RLS.
  */
 export const repositorioSupabase: Repositorio = {
   async perfil(): Promise<Profile> {
     const supabase = await clienteDeServidor();
-    const id = await usuarioAtual();
+    const id = usuarioAtual();
 
     return exigir(
       await supabase.from("profiles").select("*").eq("id", id).single(),
@@ -184,7 +180,7 @@ export const repositorioSupabase: Repositorio = {
 
   async salvarCheckin(checkin: CheckinParaSalvar): Promise<DiaComRegistros> {
     const supabase = await clienteDeServidor();
-    const user_id = await usuarioAtual();
+    const user_id = usuarioAtual();
 
     // upsert pela chave única (user_id, entry_date): reabrir o dia edita
     const dia = exigir(
@@ -233,7 +229,7 @@ export const repositorioSupabase: Repositorio = {
     lancamento: LancamentoParaSalvar,
   ): Promise<FinanceEntry> {
     const supabase = await clienteDeServidor();
-    const user_id = await usuarioAtual();
+    const user_id = usuarioAtual();
 
     return exigir(
       await supabase
@@ -271,7 +267,7 @@ export const repositorioSupabase: Repositorio = {
 
   async criarArea(area: AreaParaSalvar): Promise<Area> {
     const supabase = await clienteDeServidor();
-    const user_id = await usuarioAtual();
+    const user_id = usuarioAtual();
 
     const { count } = await supabase
       .from("areas")
@@ -323,7 +319,7 @@ export const repositorioSupabase: Repositorio = {
 
   async criarMeta(meta: MetaParaSalvar): Promise<Goal> {
     const supabase = await clienteDeServidor();
-    const user_id = await usuarioAtual();
+    const user_id = usuarioAtual();
 
     return exigir(
       await supabase
@@ -371,7 +367,7 @@ export const repositorioSupabase: Repositorio = {
 
   async criarHabito(habito: HabitoParaSalvar): Promise<Habit> {
     const supabase = await clienteDeServidor();
-    const user_id = await usuarioAtual();
+    const user_id = usuarioAtual();
 
     const { count } = await supabase
       .from("habits")
@@ -431,7 +427,7 @@ export const repositorioSupabase: Repositorio = {
     categoria: CategoriaParaSalvar,
   ): Promise<FinanceCategory> {
     const supabase = await clienteDeServidor();
-    const user_id = await usuarioAtual();
+    const user_id = usuarioAtual();
 
     const { count } = await supabase
       .from("finance_categories")

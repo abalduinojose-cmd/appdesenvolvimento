@@ -1,9 +1,18 @@
--- Row Level Security em todas as tabelas.
--- A segurança mora aqui: mesmo que o código do app erre, o banco não entrega
--- linha de outro usuário.
+-- Acesso ao banco.
 --
--- `(select auth.uid())` em vez de `auth.uid()` de propósito: assim o Postgres
--- avalia a função uma vez por consulta em vez de uma vez por linha.
+-- ATENÇÃO, e isto é deliberado: o app roda **sem login**, por decisão do dono.
+-- Não existe auth.uid() para comparar, então as políticas liberam a role
+-- `anon` inteira. Quem tiver a chave anônima e a URL do projeto lê e escreve
+-- tudo.
+--
+-- Duas coisas seguram isso na prática:
+--   1. a chave não é publicada no navegador. O app lê SUPABASE_ANON_KEY, sem
+--      o prefixo NEXT_PUBLIC_, então ela fica só no servidor;
+--   2. todo acesso a dado de negócio acontece em Server Component ou server
+--      action, nunca no cliente.
+--
+-- A RLS fica ligada mesmo assim: o dia em que houver login, é só trocar o
+-- `using (true)` por `(select auth.uid()) = user_id` e nada mais muda.
 
 alter table public.profiles enable row level security;
 alter table public.areas enable row level security;
@@ -15,91 +24,29 @@ alter table public.finance_categories enable row level security;
 alter table public.finance_entries enable row level security;
 alter table public.metric_logs enable row level security;
 
--- --------------------------------------------------------------- profiles
+create policy "acesso do dono" on public.profiles
+  for all to anon, authenticated using (true) with check (true);
 
-create policy "perfil proprio para ler"
-  on public.profiles for select
-  to authenticated
-  using ((select auth.uid()) = id);
+create policy "acesso do dono" on public.areas
+  for all to anon, authenticated using (true) with check (true);
 
-create policy "perfil proprio para atualizar"
-  on public.profiles for update
-  to authenticated
-  using ((select auth.uid()) = id)
-  with check ((select auth.uid()) = id);
+create policy "acesso do dono" on public.goals
+  for all to anon, authenticated using (true) with check (true);
 
--- --------------------------------------------- tabelas com user_id direto
+create policy "acesso do dono" on public.habits
+  for all to anon, authenticated using (true) with check (true);
 
-create policy "areas do dono"
-  on public.areas for all
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+create policy "acesso do dono" on public.daily_entries
+  for all to anon, authenticated using (true) with check (true);
 
-create policy "metas do dono"
-  on public.goals for all
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+create policy "acesso do dono" on public.habit_logs
+  for all to anon, authenticated using (true) with check (true);
 
-create policy "habitos do dono"
-  on public.habits for all
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+create policy "acesso do dono" on public.finance_categories
+  for all to anon, authenticated using (true) with check (true);
 
-create policy "dias do dono"
-  on public.daily_entries for all
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+create policy "acesso do dono" on public.finance_entries
+  for all to anon, authenticated using (true) with check (true);
 
-create policy "categorias do dono"
-  on public.finance_categories for all
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
-
-create policy "lancamentos do dono"
-  on public.finance_entries for all
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
-
--- ------------------------------------------------- tabelas filhas do dia
---
--- habit_logs e metric_logs não têm user_id no schema: o dono vem pela
--- entrada do dia. Custa um lookup por chave primária, que é barato, e evita
--- guardar o mesmo dado em dois lugares.
-
-create policy "registros do dono da entrada"
-  on public.habit_logs for all
-  to authenticated
-  using (
-    exists (
-      select 1 from public.daily_entries d
-      where d.id = habit_logs.entry_id and d.user_id = (select auth.uid())
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.daily_entries d
-      where d.id = habit_logs.entry_id and d.user_id = (select auth.uid())
-    )
-  );
-
-create policy "metricas do dono da entrada"
-  on public.metric_logs for all
-  to authenticated
-  using (
-    exists (
-      select 1 from public.daily_entries d
-      where d.id = metric_logs.entry_id and d.user_id = (select auth.uid())
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.daily_entries d
-      where d.id = metric_logs.entry_id and d.user_id = (select auth.uid())
-    )
-  );
+create policy "acesso do dono" on public.metric_logs
+  for all to anon, authenticated using (true) with check (true);

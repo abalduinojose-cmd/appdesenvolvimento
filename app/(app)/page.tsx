@@ -101,7 +101,7 @@ export default async function PaginaDoPainel() {
         <CabecalhoDaPagina
           kicker={formatarDiaLongo(hoje)}
           titulo="Painel"
-          descricao="O painel ganha forma no primeiro check-in."
+          descricao="Tudo zerado, esperando o primeiro dia."
         />
         <PainelVazio />
       </>

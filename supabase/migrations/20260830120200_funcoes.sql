@@ -1,8 +1,8 @@
 -- Funções e views de leitura.
 --
--- Tudo aqui roda como o usuário que chamou (security invoker), então a RLS
--- continua valendo. As views declaram security_invoker explicitamente: sem
--- isso uma view roda com os direitos do dono e passa por cima da RLS.
+-- Sem login não há auth.uid(): o dono padrão vem de public.dono(). As views
+-- declaram security_invoker explicitamente, que é o comportamento correto e
+-- continua valendo se um dia entrar autenticação.
 
 -- Qual janela um dia pertence. A semana do Postgres começa na segunda, que é
 -- exatamente a regra do app.
@@ -26,7 +26,7 @@ $$;
 
 create or replace function public.habit_period_progress(
   p_ref_date date default current_date,
-  p_user_id uuid default auth.uid()
+  p_user_id uuid default public.dono()
 )
 returns table (
   habit_id uuid,
@@ -94,7 +94,7 @@ $$;
 
 create or replace function public.habit_streaks(
   p_ref_date date default current_date,
-  p_user_id uuid default auth.uid()
+  p_user_id uuid default public.dono()
 )
 returns table (
   habit_id uuid,

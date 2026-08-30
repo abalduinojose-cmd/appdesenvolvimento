@@ -1,5 +1,5 @@
 -- Estado inicial do app: as áreas, hábitos, a meta financeira e as categorias
--- reais. Não é exemplo descartável, é a configuração com que a conta nasce.
+-- reais. Sem histórico nenhum: o primeiro número é o do primeiro check-in.
 
 create or replace function public.semear_configuracao_inicial(p_user_id uuid)
 returns void
@@ -64,23 +64,10 @@ begin
 end;
 $$;
 
--- A conta nasce configurada: o primeiro check-in já tem o que preencher.
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  insert into public.profiles (id, display_name)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data ->> 'display_name', split_part(new.email, '@', 1))
-  )
-  on conflict (id) do nothing;
+-- Sem login não há gatilho de conta nova: o dono já existe e a configuração
+-- entra agora, na própria migration.
+insert into public.profiles (id, display_name)
+values (public.dono(), 'Anderson')
+on conflict (id) do nothing;
 
-  perform public.semear_configuracao_inicial(new.id);
-
-  return new;
-end;
-$$;
+select public.semear_configuracao_inicial(public.dono());

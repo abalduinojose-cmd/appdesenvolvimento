@@ -197,7 +197,17 @@ const CATEGORIAS: readonly {
   { nome: "Outros", tipo: "expense", cor: "#8b86a8" },
 ];
 
-export function gerarBancoLocal(hoje: ISODate = hojeISO()): BancoLocal {
+/**
+ * A base nasce com a configuração e **sem histórico**: o painel começa zerado
+ * e o primeiro número é o do primeiro check-in de verdade.
+ *
+ * `comHistorico` semeia um ano de dados falsos, o que só serve para ver as
+ * telas cheias em desenvolvimento (`npm run seed:demo`).
+ */
+export function gerarBancoLocal(
+  hoje: ISODate = hojeISO(),
+  { comHistorico = false }: { comHistorico?: boolean } = {},
+): BancoLocal {
   const rnd = gerador(20260830);
   const inicio = somarDias(hoje, -(DIAS_SEMEADOS - 1));
   const dias = diasNoIntervalo(inicio, hoje);
@@ -286,7 +296,7 @@ export function gerarBancoLocal(hoje: ISODate = hojeISO()): BancoLocal {
   let intensidade = 1;
   let diasDeCorrida: number[] = [];
 
-  for (const dia of dias) {
+  for (const dia of comHistorico ? dias : []) {
     const semana = chaveDaSemana(dia);
     if (semana !== semanaAtual) {
       semanaAtual = semana;
@@ -385,7 +395,9 @@ export function gerarBancoLocal(hoje: ISODate = hojeISO()): BancoLocal {
     });
   }
 
-  const finance_entries = gerarFinancas(rnd, dias, finance_categories);
+  const finance_entries = comHistorico
+    ? gerarFinancas(rnd, dias, finance_categories)
+    : [];
 
   return {
     versao: VERSAO_DA_BASE,

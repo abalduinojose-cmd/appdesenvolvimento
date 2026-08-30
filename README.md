@@ -109,12 +109,31 @@ em produção.
 
 Para mudar a marca, edite `scripts/gerar-icones.mjs` e rode `npm run icones`.
 
+## Acesso
+
+O app **não tem login**, por decisão do dono. Não há tela de entrar, nem senha,
+nem link por e-mail: quem abre a URL usa o painel.
+
+Duas coisas seguram isso na prática, e vale saber quais são:
+
+1. **A chave do banco não vai para o navegador.** As variáveis são
+   `SUPABASE_URL` e `SUPABASE_ANON_KEY`, sem o prefixo `NEXT_PUBLIC_`, então
+   elas ficam só no servidor. Todo acesso a dado acontece em Server Component
+   ou server action.
+2. **A RLS continua ligada**, com políticas que liberam a role `anon`. No dia
+   em que houver login, é trocar `using (true)` por
+   `(select auth.uid()) = user_id` e nada mais muda: a coluna `user_id` já
+   existe em todas as tabelas.
+
+O que isso significa: **quem tiver a URL do app tem acesso total**, de leitura e
+de escrita. Não compartilhe o link e não deixe a aba aberta em máquina de
+terceiros.
+
 ## Supabase
 
-O app roda sem Supabase: sem as variáveis, ele usa a base local e não pede
-login. Assim que `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-existirem, o mesmo código passa a falar com o Postgres e o login vira
-obrigatório. Quem decide é `lib/data/index.ts`, e nenhuma tela muda.
+O app roda sem Supabase: sem as variáveis, ele usa a base local. Assim que
+`SUPABASE_URL` e `SUPABASE_ANON_KEY` existirem, o mesmo código passa a falar
+com o Postgres. Quem decide é `lib/data/index.ts`, e nenhuma tela muda.
 
 ### 1. Criar o projeto
 
@@ -126,30 +145,22 @@ obrigatório. Quem decide é `lib/data/index.ts`, e nenhuma tela muda.
 
 ### 2. Rodar as migrations
 
-Com a CLI do Supabase instalada:
-
 ```bash
 npx supabase link --project-ref SEU_REF
 npx supabase db push
 ```
 
 As migrations em `supabase/migrations/` criam, nesta ordem: o schema com os
-enums, as tabelas e os índices; a RLS de todas as tabelas; as funções
-`habit_streaks` e `habit_period_progress` e as views `goal_progress`,
-`finance_monthly` e `finance_monthly_by_category`; e a configuração inicial.
+enums, as tabelas e os índices; a RLS; as funções `habit_streaks` e
+`habit_period_progress` e as views `goal_progress`, `finance_monthly` e
+`finance_monthly_by_category`; e a configuração inicial, que entra na própria
+migration.
 
-Não é preciso rodar seed em produção: o gatilho `handle_new_user` cria o
-profile e semeia as áreas, os hábitos, a meta financeira e as categorias no
-momento em que a conta nasce. O `supabase/seed.sql` serve para reconfigurar um
-usuário que já existe no banco local.
+**O banco nasce zerado de propósito.** Só a configuração é semeada: as áreas,
+os cinco hábitos, a meta financeira e as nove categorias. Nenhum check-in,
+nenhum lançamento. O primeiro número é o do primeiro dia de verdade.
 
-### 3. Ligar o e-mail
-
-Em **Authentication → URL Configuration**, ponha a URL do app em _Site URL_ e
-adicione `SUA_URL/auth/confirm` em _Redirect URLs_. O magic link cai em
-`app/auth/confirm/route.ts`, que troca o token pela sessão no servidor.
-
-### 4. Gerar os tipos
+### 3. Gerar os tipos
 
 ```bash
 npm run tipos
@@ -159,11 +170,11 @@ Isso escreve `lib/data/types.gerados.ts`. Compare com `lib/data/types.ts`, que
 foi escrito à mão espelhando o schema: qualquer divergência aparece no
 compilador.
 
-### Testar o isolamento
+### Plano gratuito
 
-Crie uma segunda conta com outro e-mail e confirme que ela abre o app vazio,
-com a própria configuração inicial. Nenhum dado da primeira conta pode
-aparecer, porque a RLS filtra no banco e não no código.
+O projeto **pausa depois de sete dias sem acesso**, e quando isso acontece o
+hostname sai do DNS e o app passa a falhar calado. Usar o painel todo dia já
+evita. Se pausar, é só reativar pelo dashboard.
 
 ## GitHub e Vercel
 
@@ -171,12 +182,20 @@ O CI em `.github/workflows/ci.yml` roda `install`, `typecheck`, `lint`,
 `format:check` e `test` em PR e em push na `main`.
 
 ```bash
+gh auth login
 gh repo create painel-metas --private --source . --push
 ```
 
-Depois, em **Settings → Branches**, proteja a `main` exigindo o CI verde. Na
-Vercel, importe o repositório e configure as mesmas variáveis do `.env.local`,
-com `NEXT_PUBLIC_SITE_URL` apontando para a URL de produção.
+Na Vercel, importe o repositório e configure `SUPABASE_URL` e
+`SUPABASE_ANON_KEY`. Nenhuma chave é versionada.
 
-Nenhuma chave é versionada. A `service_role` não é usada em nenhum caminho de
-runtime do app: quem separa os dados é a RLS, com a chave anônima e a sessão.
+## Dados de demonstração
+
+A base local nasce vazia. Para ver as telas cheias em desenvolvimento:
+
+```bash
+npm run seed
+COM_HISTORICO=1 npm run dev
+```
+
+Isso semeia um ano de dados falsos. Sem a variável, tudo começa zerado.

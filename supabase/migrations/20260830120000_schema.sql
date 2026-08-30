@@ -1,7 +1,19 @@
 -- Schema do painel de metas.
--- Toda tabela é por usuário e a segurança mora na RLS, não no código do app.
+--
+-- O app roda **sem autenticação**, por decisão do dono: ele abre direto, sem
+-- login. A coluna user_id continua existindo e apontando para um dono fixo,
+-- para que ligar autenticação depois seja uma migration e não uma reescrita.
 
 create extension if not exists "pgcrypto";
+
+-- O único dono dos dados. Sem login não há auth.uid() para consultar.
+create or replace function public.dono()
+returns uuid
+language sql
+immutable
+as $$
+  select '00000000-0000-4000-8000-000000000001'::uuid;
+$$;
 
 -- ------------------------------------------------------------------ enums
 
@@ -16,7 +28,7 @@ create type public.finance_kind as enum ('income', 'expense');
 -- --------------------------------------------------------------- profiles
 
 create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
+  id uuid primary key default public.dono(),
   display_name text not null default '',
   timezone text not null default 'America/Sao_Paulo',
   created_at timestamptz not null default now()
@@ -26,7 +38,7 @@ create table public.profiles (
 
 create table public.areas (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null default public.dono(),
   name text not null check (char_length(name) between 1 and 60),
   kind public.area_kind not null,
   color text not null default '#8b86a8' check (color ~ '^#[0-9a-fA-F]{6}$'),
@@ -39,7 +51,7 @@ create index areas_do_usuario on public.areas (user_id, sort_order);
 
 create table public.goals (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null default public.dono(),
   area_id uuid not null references public.areas (id) on delete cascade,
   title text not null check (char_length(title) between 1 and 120),
   description text,
@@ -62,7 +74,7 @@ create index metas_por_area on public.goals (area_id);
 
 create table public.habits (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null default public.dono(),
   area_id uuid not null references public.areas (id) on delete cascade,
   goal_id uuid references public.goals (id) on delete set null,
   title text not null check (char_length(title) between 1 and 120),
@@ -91,7 +103,7 @@ create index habitos_por_area on public.habits (area_id);
 
 create table public.daily_entries (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null default public.dono(),
   -- date puro: o dia é resolvido no fuso do usuário antes de chegar aqui
   entry_date date not null,
   mood smallint check (mood between 1 and 5),
@@ -125,7 +137,7 @@ create index registros_por_habito on public.habit_logs (habit_id);
 
 create table public.finance_categories (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null default public.dono(),
   name text not null check (char_length(name) between 1 and 40),
   kind public.finance_kind not null,
   color text not null default '#8b86a8' check (color ~ '^#[0-9a-fA-F]{6}$'),
@@ -138,7 +150,7 @@ create index categorias_do_usuario on public.finance_categories (user_id, kind, 
 
 create table public.finance_entries (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null default public.dono(),
   entry_date date not null,
   kind public.finance_kind not null,
   -- dinheiro em numeric, nunca em ponto flutuante
@@ -187,26 +199,3 @@ create trigger daily_entries_updated_at
 create trigger finance_entries_updated_at
   before update on public.finance_entries
   for each row execute function public.tocar_updated_at();
-
--- Cria o profile no momento em que o usuário nasce no auth.
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  insert into public.profiles (id, display_name)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data ->> 'display_name', split_part(new.email, '@', 1))
-  )
-  on conflict (id) do nothing;
-
-  return new;
-end;
-$$;
-
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
