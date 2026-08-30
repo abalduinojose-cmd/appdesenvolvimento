@@ -36,9 +36,15 @@ type Props = {
   lancamentos: FinanceEntry[];
   categorias: FinanceCategory[];
   intervalo: { de: ISODate; ate: ISODate };
+  aoMudar: () => Promise<void>;
 };
 
-export function LivroCaixa({ lancamentos, categorias, intervalo }: Props) {
+export function LivroCaixa({
+  lancamentos,
+  categorias,
+  intervalo,
+  aoMudar,
+}: Props) {
   const [emEdicao, setEmEdicao] = useState<FinanceEntry | null>(null);
   const [criando, setCriando] = useState(false);
   const [paraExcluir, setParaExcluir] = useState<FinanceEntry | null>(null);
@@ -217,6 +223,7 @@ export function LivroCaixa({ lancamentos, categorias, intervalo }: Props) {
           lancamento={emEdicao}
           categorias={categorias}
           padraoDeData={intervalo.ate}
+          aoMudar={aoMudar}
           aoFechar={() => {
             setCriando(false);
             setEmEdicao(null);
@@ -229,7 +236,11 @@ export function LivroCaixa({ lancamentos, categorias, intervalo }: Props) {
         titulo="Excluir lançamento?"
         descricao="A exclusão é definitiva e muda o fechamento do mês."
         aoFechar={() => setParaExcluir(null)}
-        aoConfirmar={() => excluirLancamento(paraExcluir?.id)}
+        aoConfirmar={async () => {
+          const r = await excluirLancamento(paraExcluir?.id);
+          if (r.ok) await aoMudar();
+          return r;
+        }}
       />
     </Secao>
   );
@@ -239,11 +250,13 @@ function FormularioDeLancamento({
   lancamento,
   categorias,
   padraoDeData,
+  aoMudar,
   aoFechar,
 }: {
   lancamento: FinanceEntry | null;
   categorias: FinanceCategory[];
   padraoDeData: ISODate;
+  aoMudar: () => Promise<void>;
   aoFechar: () => void;
 }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -296,8 +309,12 @@ function FormularioDeLancamento({
         ? await editarLancamento(lancamento.id, payload)
         : await adicionarLancamento(payload);
 
-      if (resultado.ok) aoFechar();
-      else setErro(resultado.erro);
+      if (!resultado.ok) {
+        setErro(resultado.erro);
+        return;
+      }
+      await aoMudar();
+      aoFechar();
     });
   }
 

@@ -1,3 +1,8 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useMemo } from "react";
+
 import { FormularioDeCheckin } from "@/components/checkin/checkin-form";
 import { NavegacaoDeData } from "@/components/checkin/date-nav";
 import { FinanceiroRapido } from "@/components/checkin/financeiro-rapido";
@@ -5,87 +10,95 @@ import type {
   CartaoDeHabito,
   GrupoDeHabitos,
 } from "@/components/checkin/tipos";
+import { Carregando, ErroDeCarga } from "@/components/common/estados";
 import { CabecalhoDaPagina } from "@/components/common/page-header";
 import { Badge } from "@/components/ui/badge";
 import { repositorio } from "@/lib/data";
-import { ehISODate, formatarDiaLongo, hojeISO } from "@/lib/date";
+import { ehISODate, formatarDiaLongo, hojeISO, type ISODate } from "@/lib/date";
 import { limitesDaJanela, realizadoNaJanela } from "@/lib/domain/progress";
 import { streakDoHabito } from "@/lib/domain/streak";
 import { diferencaEmDias, somarDias } from "@/lib/domain/week";
-
-export const metadata = { title: "Hoje" };
+import { useDados } from "@/lib/use-dados";
 
 const DIAS_DE_HISTORICO = 365;
 
-type Props = {
-  searchParams: Promise<{ data?: string }>;
-};
-
-export default async function PaginaDeHoje({ searchParams }: Props) {
-  const { data: dataPedida } = await searchParams;
+function Conteudo() {
+  const parametros = useSearchParams();
   const hoje = hojeISO();
 
+  const pedida = parametros.get("data");
   // dia futuro não abre: cai no dia de hoje
-  const data =
-    dataPedida && ehISODate(dataPedida) && dataPedida <= hoje
-      ? dataPedida
-      : hoje;
+  const data: ISODate =
+    pedida && ehISODate(pedida) && pedida <= hoje ? pedida : hoje;
 
-  const repo = repositorio();
   const desde = somarDias(data, -(DIAS_DE_HISTORICO - 1));
 
-  const [habitos, areas, dia, registros, categorias, lancamentos] =
-    await Promise.all([
-      repo.habitos(),
-      repo.areas(),
-      repo.diaComRegistros(data),
-      repo.registrosDeHabito({ de: desde, ate: data }),
-      repo.categoriasFinanceiras(),
-      repo.lancamentos({ de: data, ate: data }),
-    ]);
+  const carregar = useCallback(async () => {
+    const repo = repositorio();
+    const [habitos, areas, dia, registros, categorias, lancamentos] =
+      await Promise.all([
+        repo.habitos(),
+        repo.areas(),
+        repo.diaComRegistros(data),
+        repo.registrosDeHabito({ de: desde, ate: data }),
+        repo.categoriasFinanceiras(),
+        repo.lancamentos({ de: data, ate: data }),
+      ]);
 
-  const registroPorHabito = new Map(
-    (dia?.logs ?? []).map((log) => [log.habit_id, log]),
-  );
+    return { habitos, areas, dia, registros, categorias, lancamentos };
+  }, [data, desde]);
 
-  const grupos: GrupoDeHabitos[] = areas
-    .map((area) => {
-      const cartoes: CartaoDeHabito[] = habitos
-        .filter((habito) => habito.area_id === area.id)
-        .map((habito) => {
-          const janela = limitesDaJanela(habito.period, data);
-          const registro = registroPorHabito.get(habito.id) ?? null;
+  const { dados, erro, recarregar } = useDados(carregar);
 
-          return {
-            habito,
-            corDaArea: area.color,
-            registro: registro
-              ? { done: registro.done, amount: registro.amount }
-              : null,
-            janela: {
-              de: janela.de,
-              ate: janela.ate,
-              // o dia aberto sai da conta: quem soma o valor de hoje é o formulário
-              realizadoForaDoDia: realizadoNaJanela(
-                habito,
-                registros,
-                janela,
-                data,
-              ),
-              diasRestantes: diferencaEmDias(data, janela.ate),
-            },
-            streak: streakDoHabito(habito, registros, { desde, hoje: data }),
-          };
-        });
+  const grupos = useMemo<GrupoDeHabitos[]>(() => {
+    if (!dados) return [];
 
-      return {
-        areaId: area.id,
-        nome: area.name,
-        cor: area.color,
-        cartoes,
-      };
-    })
-    .filter((grupo) => grupo.cartoes.length > 0);
+    const registroPorHabito = new Map(
+      (dados.dia?.logs ?? []).map((log) => [log.habit_id, log]),
+    );
+
+    return dados.areas
+      .map((area) => {
+        const cartoes: CartaoDeHabito[] = dados.habitos
+          .filter((habito) => habito.area_id === area.id)
+          .map((habito) => {
+            const janela = limitesDaJanela(habito.period, data);
+            const registro = registroPorHabito.get(habito.id) ?? null;
+
+            return {
+              habito,
+              corDaArea: area.color,
+              registro: registro
+                ? { done: registro.done, amount: registro.amount }
+                : null,
+              janela: {
+                de: janela.de,
+                ate: janela.ate,
+                // o dia aberto sai da conta: quem soma o valor de hoje é o formulário
+                realizadoForaDoDia: realizadoNaJanela(
+                  habito,
+                  dados.registros,
+                  janela,
+                  data,
+                ),
+                diasRestantes: diferencaEmDias(data, janela.ate),
+              },
+              streak: streakDoHabito(habito, dados.registros, {
+                desde,
+                hoje: data,
+              }),
+            };
+          });
+
+        return {
+          areaId: area.id,
+          nome: area.name,
+          cor: area.color,
+          cartoes,
+        };
+      })
+      .filter((grupo) => grupo.cartoes.length > 0);
+  }, [dados, data, desde]);
 
   return (
     <>
@@ -93,28 +106,46 @@ export default async function PaginaDeHoje({ searchParams }: Props) {
         kicker={data === hoje ? "Check-in de hoje" : "Check-in"}
         titulo={formatarDiaLongo(data)}
         acoes={
-          <Badge
-            variant={dia ? "secondary" : "outline"}
-            className="dado-mono font-normal"
-          >
-            {dia ? "dia preenchido" : "dia em aberto"}
-          </Badge>
+          dados ? (
+            <Badge
+              variant={dados.dia ? "secondary" : "outline"}
+              className="dado-mono font-normal"
+            >
+              {dados.dia ? "dia preenchido" : "dia em aberto"}
+            </Badge>
+          ) : undefined
         }
       />
 
-      <FormularioDeCheckin
-        key={data}
-        data={data}
-        grupos={grupos}
-        dia={dia}
-        navegacao={<NavegacaoDeData data={data} hoje={hoje} />}
-      >
-        <FinanceiroRapido
+      {erro ? (
+        <ErroDeCarga mensagem={erro} />
+      ) : !dados ? (
+        <Carregando />
+      ) : (
+        <FormularioDeCheckin
+          key={data}
           data={data}
-          categorias={categorias}
-          lancamentos={lancamentos}
-        />
-      </FormularioDeCheckin>
+          grupos={grupos}
+          dia={dados.dia}
+          aoMudar={recarregar}
+          navegacao={<NavegacaoDeData data={data} hoje={hoje} />}
+        >
+          <FinanceiroRapido
+            data={data}
+            categorias={dados.categorias}
+            lancamentos={dados.lancamentos}
+            aoMudar={recarregar}
+          />
+        </FormularioDeCheckin>
+      )}
     </>
+  );
+}
+
+export default function PaginaDeHoje() {
+  return (
+    <Suspense fallback={<Carregando />}>
+      <Conteudo />
+    </Suspense>
   );
 }

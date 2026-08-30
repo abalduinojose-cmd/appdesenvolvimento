@@ -28,9 +28,11 @@ import { categoriaSchema, type ValoresDaCategoria } from "@/lib/schemas/goals";
 export function CategoriasFinanceiras({
   categorias,
   usos,
+  aoMudar,
 }: {
   categorias: FinanceCategory[];
   usos: Record<string, number>;
+  aoMudar: () => Promise<void>;
 }) {
   const [emEdicao, setEmEdicao] = useState<FinanceCategory | null>(null);
   const [criando, setCriando] = useState(false);
@@ -105,6 +107,7 @@ export function CategoriasFinanceiras({
       {(criando || emEdicao) && (
         <FormularioDeCategoria
           categoria={emEdicao}
+          aoMudar={aoMudar}
           aoFechar={() => {
             setCriando(false);
             setEmEdicao(null);
@@ -117,7 +120,11 @@ export function CategoriasFinanceiras({
         titulo={`Excluir ${paraExcluir?.name ?? ""}?`}
         descricao="A exclusão é definitiva e só passa se nenhum lançamento estiver usando esta categoria."
         aoFechar={() => setParaExcluir(null)}
-        aoConfirmar={() => excluirCategoria(paraExcluir?.id)}
+        aoConfirmar={async () => {
+          const r = await excluirCategoria(paraExcluir?.id);
+          if (r.ok) await aoMudar();
+          return r;
+        }}
       />
     </Secao>
   );
@@ -125,9 +132,11 @@ export function CategoriasFinanceiras({
 
 function FormularioDeCategoria({
   categoria,
+  aoMudar,
   aoFechar,
 }: {
   categoria: FinanceCategory | null;
+  aoMudar: () => Promise<void>;
   aoFechar: () => void;
 }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -150,8 +159,12 @@ function FormularioDeCategoria({
         id: categoria?.id ?? null,
         ...valores,
       });
-      if (resultado.ok) aoFechar();
-      else setErro(resultado.erro);
+      if (!resultado.ok) {
+        setErro(resultado.erro);
+        return;
+      }
+      await aoMudar();
+      aoFechar();
     });
   }
 

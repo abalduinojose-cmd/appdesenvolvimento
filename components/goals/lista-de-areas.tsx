@@ -28,9 +28,11 @@ import { areaSchema, type ValoresDaArea } from "@/lib/schemas/goals";
 export function ListaDeAreas({
   areas,
   contagens,
+  aoMudar,
 }: {
   areas: Area[];
   contagens: Record<string, { habitos: number; metas: number }>;
+  aoMudar: () => Promise<void>;
 }) {
   const [emEdicao, setEmEdicao] = useState<Area | null>(null);
   const [criando, setCriando] = useState(false);
@@ -103,6 +105,7 @@ export function ListaDeAreas({
       {aberto && (
         <FormularioDeArea
           area={emEdicao}
+          aoMudar={aoMudar}
           aoFechar={() => {
             setCriando(false);
             setEmEdicao(null);
@@ -115,7 +118,11 @@ export function ListaDeAreas({
         titulo={`Excluir ${paraExcluir?.name ?? ""}?`}
         descricao="Área não tem arquivamento: a exclusão é definitiva. Só funciona se ela não tiver mais hábitos nem metas."
         aoFechar={() => setParaExcluir(null)}
-        aoConfirmar={() => excluirArea(paraExcluir?.id)}
+        aoConfirmar={async () => {
+          const r = await excluirArea(paraExcluir?.id);
+          if (r.ok) await aoMudar();
+          return r;
+        }}
       />
     </Secao>
   );
@@ -123,9 +130,11 @@ export function ListaDeAreas({
 
 function FormularioDeArea({
   area,
+  aoMudar,
   aoFechar,
 }: {
   area: Area | null;
+  aoMudar: () => Promise<void>;
   aoFechar: () => void;
 }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -145,8 +154,12 @@ function FormularioDeArea({
     setErro(null);
     iniciar(async () => {
       const resultado = await salvarArea({ id: area?.id ?? null, ...valores });
-      if (resultado.ok) aoFechar();
-      else setErro(resultado.erro);
+      if (!resultado.ok) {
+        setErro(resultado.erro);
+        return;
+      }
+      await aoMudar();
+      aoFechar();
     });
   }
 

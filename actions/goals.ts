@@ -1,6 +1,8 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
+/**
+ * Mutações do app. Não são mais server actions: o site é estático, então elas
+ * rodam no navegador e falam direto com o Postgres. Quem chama recarrega os
+ * dados depois, no lugar do antigo revalidatePath.
+ */
 import { z, type ZodError } from "zod";
 
 import { repositorio } from "@/lib/data";
@@ -18,14 +20,6 @@ function primeiraMensagem(erro: ZodError): string {
   return erro.issues[0]?.message ?? "Não consegui validar os dados.";
 }
 
-/** Tudo que muda uma meta ou hábito muda também o que as outras telas leem. */
-function revalidarTudo(): void {
-  revalidatePath("/goals");
-  revalidatePath("/today");
-  revalidatePath("/");
-  revalidatePath("/history");
-}
-
 const comId = z.object({ id: z.uuid().nullable() });
 
 export async function salvarArea(dados: unknown): Promise<Resultado> {
@@ -38,7 +32,6 @@ export async function salvarArea(dados: unknown): Promise<Resultado> {
   try {
     if (id) await repositorio().atualizarArea(id, area);
     else await repositorio().criarArea(area);
-    revalidarTudo();
     return { ok: true };
   } catch (erro) {
     return {
@@ -54,7 +47,6 @@ export async function excluirArea(id: unknown): Promise<Resultado> {
 
   try {
     await repositorio().removerArea(analise.data);
-    revalidarTudo();
     return { ok: true };
   } catch (erro) {
     return {
@@ -77,7 +69,6 @@ export async function salvarMeta(dados: unknown): Promise<Resultado> {
   try {
     if (id) await repositorio().atualizarMeta(id, meta);
     else await repositorio().criarMeta(meta);
-    revalidarTudo();
     return { ok: true };
   } catch (erro) {
     return {
@@ -101,7 +92,6 @@ export async function definirStatusDaMeta(
       analise.data.id,
       analise.data.status,
     );
-    revalidarTudo();
     return { ok: true };
   } catch (erro) {
     return {
@@ -117,7 +107,6 @@ export async function excluirMeta(id: unknown): Promise<Resultado> {
 
   try {
     await repositorio().removerMeta(analise.data);
-    revalidarTudo();
     return { ok: true };
   } catch (erro) {
     return {
@@ -140,7 +129,6 @@ export async function salvarHabito(dados: unknown): Promise<Resultado> {
   try {
     if (id) await repositorio().atualizarHabito(id, habito);
     else await repositorio().criarHabito(habito);
-    revalidarTudo();
     return { ok: true };
   } catch (erro) {
     return {
@@ -164,7 +152,6 @@ export async function definirAtividadeDoHabito(
       analise.data.id,
       analise.data.ativo,
     );
-    revalidarTudo();
     return { ok: true };
   } catch (erro) {
     return {
@@ -180,7 +167,6 @@ export async function excluirHabito(id: unknown): Promise<Resultado> {
 
   try {
     await repositorio().removerHabito(analise.data);
-    revalidarTudo();
     return { ok: true };
   } catch (erro) {
     return {

@@ -1,3 +1,8 @@
+"use client";
+
+import { useCallback } from "react";
+
+import { Carregando, ErroDeCarga } from "@/components/common/estados";
 import { CabecalhoDaPagina } from "@/components/common/page-header";
 import { Secao } from "@/components/common/section";
 import {
@@ -20,7 +25,14 @@ import { ResumoDaSemana } from "@/components/dashboard/resumo-da-semana";
 import { Streaks, type LinhaDeStreak } from "@/components/dashboard/streaks";
 import { PainelVazio } from "@/components/dashboard/vazio";
 import { repositorio } from "@/lib/data";
-import type { Habit } from "@/lib/data/types";
+import type {
+  Area,
+  DailyEntry,
+  FinanceCategory,
+  FinanceEntry,
+  Habit,
+  RegistroDeHabito,
+} from "@/lib/data/types";
 import { formatarDiaLongo, hojeISO, type ISODate } from "@/lib/date";
 import { formatarNumero, formatarReais } from "@/lib/format";
 import {
@@ -49,12 +61,7 @@ import {
   inicioDaSemana,
   somarDias,
 } from "@/lib/domain/week";
-
-/**
- * O painel depende do dia corrente e da base do usuário, então não pode ser
- * pré-renderizado no build: sairia com um "hoje" congelado.
- */
-export const dynamic = "force-dynamic";
+import { useDados } from "@/lib/use-dados";
 
 const DIAS_DE_HISTORICO = 365;
 const SLOTS = [
@@ -80,20 +87,71 @@ function nivelDeCalor(fracao: number): number {
   return 0;
 }
 
-export default async function PaginaDoPainel() {
-  const repo = repositorio();
+type DadosDoPainel = {
+  habitos: Habit[];
+  areas: Area[];
+  dias: DailyEntry[];
+  registros: RegistroDeHabito[];
+  categorias: FinanceCategory[];
+  lancamentos: FinanceEntry[];
+};
+
+export default function PaginaDoPainel() {
   const hoje = hojeISO();
   const desde = somarDias(hoje, -(DIAS_DE_HISTORICO - 1));
 
-  const [habitos, areas, dias, registros, categorias, lancamentos] =
-    await Promise.all([
-      repo.habitos(),
-      repo.areas(),
-      repo.dias({ de: desde, ate: hoje }),
-      repo.registrosDeHabito({ de: desde, ate: hoje }),
-      repo.categoriasFinanceiras(),
-      repo.lancamentos({ de: desde, ate: hoje }),
-    ]);
+  const carregar = useCallback(async () => {
+    const repo = repositorio();
+    const [habitos, areas, dias, registros, categorias, lancamentos] =
+      await Promise.all([
+        repo.habitos(),
+        repo.areas(),
+        repo.dias({ de: desde, ate: hoje }),
+        repo.registrosDeHabito({ de: desde, ate: hoje }),
+        repo.categoriasFinanceiras(),
+        repo.lancamentos({ de: desde, ate: hoje }),
+      ]);
+
+    return { habitos, areas, dias, registros, categorias, lancamentos };
+  }, [desde, hoje]);
+
+  const { dados, erro } = useDados<DadosDoPainel>(carregar);
+
+  if (erro) {
+    return (
+      <>
+        <CabecalhoDaPagina kicker={formatarDiaLongo(hoje)} titulo="Painel" />
+        <ErroDeCarga mensagem={erro} />
+      </>
+    );
+  }
+
+  if (!dados) {
+    return (
+      <>
+        <CabecalhoDaPagina kicker={formatarDiaLongo(hoje)} titulo="Painel" />
+        <Carregando />
+      </>
+    );
+  }
+
+  return <Painel dados={dados} hoje={hoje} desde={desde} />;
+}
+
+/**
+ * Todo o cálculo do painel vive aqui, sem hooks: só roda quando os dados já
+ * chegaram, então nenhuma derivação precisa lidar com o estado vazio.
+ */
+function Painel({
+  dados,
+  hoje,
+  desde,
+}: {
+  dados: DadosDoPainel;
+  hoje: ISODate;
+  desde: ISODate;
+}) {
+  const { habitos, areas, dias, registros, categorias, lancamentos } = dados;
 
   if (dias.length === 0 && lancamentos.length === 0) {
     return (

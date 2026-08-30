@@ -57,9 +57,11 @@ function descrever(meta: Goal): string {
 export function ListaDeMetas({
   metas,
   areas,
+  aoMudar,
 }: {
   metas: Goal[];
   areas: Area[];
+  aoMudar: () => Promise<void>;
 }) {
   const [emEdicao, setEmEdicao] = useState<Goal | null>(null);
   const [criando, setCriando] = useState(false);
@@ -144,6 +146,7 @@ export function ListaDeMetas({
                       meta.id,
                       arquivada ? "active" : "archived",
                     );
+                    await aoMudar();
                   })
                 }
               >
@@ -189,6 +192,7 @@ export function ListaDeMetas({
         <FormularioDeMeta
           meta={emEdicao}
           areas={areas}
+          aoMudar={aoMudar}
           aoFechar={() => {
             setCriando(false);
             setEmEdicao(null);
@@ -201,7 +205,11 @@ export function ListaDeMetas({
         titulo={`Excluir ${paraExcluir?.title ?? ""}?`}
         descricao="A exclusão é definitiva. Os hábitos ligados a esta meta continuam existindo, apenas soltos. Se a ideia é só tirar da frente, use arquivar."
         aoFechar={() => setParaExcluir(null)}
-        aoConfirmar={() => excluirMeta(paraExcluir?.id)}
+        aoConfirmar={async () => {
+          const r = await excluirMeta(paraExcluir?.id);
+          if (r.ok) await aoMudar();
+          return r;
+        }}
       />
     </Secao>
   );
@@ -210,10 +218,12 @@ export function ListaDeMetas({
 function FormularioDeMeta({
   meta,
   areas,
+  aoMudar,
   aoFechar,
 }: {
   meta: Goal | null;
   areas: Area[];
+  aoMudar: () => Promise<void>;
   aoFechar: () => void;
 }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -260,8 +270,12 @@ function FormularioDeMeta({
         status: valores.status,
       });
 
-      if (resultado.ok) aoFechar();
-      else setErro(resultado.erro);
+      if (!resultado.ok) {
+        setErro(resultado.erro);
+        return;
+      }
+      await aoMudar();
+      aoFechar();
     });
   }
 

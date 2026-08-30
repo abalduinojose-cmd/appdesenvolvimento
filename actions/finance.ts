@@ -1,6 +1,8 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
+/**
+ * Mutações do app. Não são mais server actions: o site é estático, então elas
+ * rodam no navegador e falam direto com o Postgres. Quem chama recarrega os
+ * dados depois, no lugar do antigo revalidatePath.
+ */
 import { z, type ZodError } from "zod";
 
 import { repositorio } from "@/lib/data";
@@ -18,12 +20,6 @@ function primeiraMensagem(erro: ZodError): string {
   return erro.issues[0]?.message ?? "Não consegui validar o lançamento.";
 }
 
-function revalidarFinanceiro(): void {
-  revalidatePath("/today");
-  revalidatePath("/");
-  revalidatePath("/finance");
-}
-
 export async function adicionarLancamento(
   dados: unknown,
 ): Promise<ResultadoDoLancamento> {
@@ -34,7 +30,6 @@ export async function adicionarLancamento(
 
   try {
     const lancamento = await repositorio().criarLancamento(analise.data);
-    revalidarFinanceiro();
     return { ok: true, lancamento };
   } catch {
     return { ok: false, erro: "Não consegui salvar o lançamento." };
@@ -51,7 +46,6 @@ export async function excluirLancamento(
 
   try {
     await repositorio().removerLancamento(analise.data);
-    revalidarFinanceiro();
     return { ok: true };
   } catch {
     return { ok: false, erro: "Não consegui excluir o lançamento." };
@@ -77,7 +71,6 @@ export async function editarLancamento(
       identificador.data,
       analise.data,
     );
-    revalidarFinanceiro();
     return { ok: true, lancamento };
   } catch (erro) {
     return {
@@ -103,7 +96,6 @@ export async function salvarCategoria(
   try {
     if (id) await repositorio().atualizarCategoria(id, categoria);
     else await repositorio().criarCategoria(categoria);
-    revalidarFinanceiro();
     return { ok: true };
   } catch (erro) {
     return {
@@ -119,7 +111,6 @@ export async function excluirCategoria(id: unknown): Promise<ResultadoSimples> {
 
   try {
     await repositorio().removerCategoria(analise.data);
-    revalidarFinanceiro();
     return { ok: true };
   } catch (erro) {
     return {

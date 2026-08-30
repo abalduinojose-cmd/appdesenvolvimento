@@ -67,10 +67,12 @@ export function ListaDeHabitos({
   habitos,
   areas,
   metas,
+  aoMudar,
 }: {
   habitos: Habit[];
   areas: Area[];
   metas: Goal[];
+  aoMudar: () => Promise<void>;
 }) {
   const [emEdicao, setEmEdicao] = useState<Habit | null>(null);
   const [criando, setCriando] = useState(false);
@@ -153,6 +155,7 @@ export function ListaDeHabitos({
                 onClick={() =>
                   iniciar(async () => {
                     await definirAtividadeDoHabito(habito.id, !habito.active);
+                    await aoMudar();
                   })
                 }
               >
@@ -199,6 +202,7 @@ export function ListaDeHabitos({
           habito={emEdicao}
           areas={areas}
           metas={metas}
+          aoMudar={aoMudar}
           aoFechar={() => {
             setCriando(false);
             setEmEdicao(null);
@@ -211,7 +215,11 @@ export function ListaDeHabitos({
         titulo={`Excluir ${paraExcluir?.title ?? ""}?`}
         descricao="Isso apaga o hábito e todo o histórico de registros dele. Se a ideia é só parar de cobrar, use arquivar."
         aoFechar={() => setParaExcluir(null)}
-        aoConfirmar={() => excluirHabito(paraExcluir?.id)}
+        aoConfirmar={async () => {
+          const r = await excluirHabito(paraExcluir?.id);
+          if (r.ok) await aoMudar();
+          return r;
+        }}
       />
     </Secao>
   );
@@ -221,11 +229,13 @@ function FormularioDeHabito({
   habito,
   areas,
   metas,
+  aoMudar,
   aoFechar,
 }: {
   habito: Habit | null;
   areas: Area[];
   metas: Goal[];
+  aoMudar: () => Promise<void>;
   aoFechar: () => void;
 }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -280,8 +290,12 @@ function FormularioDeHabito({
             : null,
       });
 
-      if (resultado.ok) aoFechar();
-      else setErro(resultado.erro);
+      if (!resultado.ok) {
+        setErro(resultado.erro);
+        return;
+      }
+      await aoMudar();
+      aoFechar();
     });
   }
 

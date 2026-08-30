@@ -10,5 +10,7 @@ export class ErroDeRegra extends Error {
 }
 
 export function mensagemDoErro(erro: unknown, padrao: string): string {
-  return erro instanceof ErroDeRegra ? erro.message : padrao;
+  if (erro instanceof ErroDeRegra) return erro.message;
+  if (erro instanceof Error && erro.message) return erro.message;
+  return padrao;
 }

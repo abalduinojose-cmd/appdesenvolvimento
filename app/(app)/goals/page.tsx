@@ -1,41 +1,69 @@
+"use client";
+
+import { useCallback } from "react";
+
 import { CabecalhoDaPagina } from "@/components/common/page-header";
+import { Carregando, ErroDeCarga } from "@/components/common/estados";
 import { ListaDeAreas } from "@/components/goals/lista-de-areas";
 import { ListaDeHabitos } from "@/components/goals/lista-de-habitos";
 import { ListaDeMetas } from "@/components/goals/lista-de-metas";
 import { repositorio } from "@/lib/data";
+import { useDados } from "@/lib/use-dados";
 
-export const metadata = { title: "Metas" };
-export const dynamic = "force-dynamic";
+export default function PaginaDeMetas() {
+  const carregar = useCallback(async () => {
+    const repo = repositorio();
+    const [areas, habitos, metas] = await Promise.all([
+      repo.areas(),
+      repo.habitos({ incluirInativos: true }),
+      repo.metas({ incluirArquivadas: true }),
+    ]);
+    return { areas, habitos, metas };
+  }, []);
 
-export default async function PaginaDeMetas() {
-  const repo = repositorio();
-
-  const [areas, habitos, metas] = await Promise.all([
-    repo.areas(),
-    repo.habitos({ incluirInativos: true }),
-    repo.metas({ incluirArquivadas: true }),
-  ]);
+  const { dados, erro, recarregar } = useDados(carregar);
 
   const contagens: Record<string, { habitos: number; metas: number }> = {};
-  for (const area of areas) {
+  for (const area of dados?.areas ?? []) {
     contagens[area.id] = {
-      habitos: habitos.filter((habito) => habito.area_id === area.id).length,
-      metas: metas.filter((meta) => meta.area_id === area.id).length,
+      habitos: (dados?.habitos ?? []).filter((h) => h.area_id === area.id)
+        .length,
+      metas: (dados?.metas ?? []).filter((m) => m.area_id === area.id).length,
     };
   }
 
   return (
     <>
       <CabecalhoDaPagina
+        kicker="Configuração"
         titulo="Metas"
-        descricao="Áreas, metas e hábitos. Mudou aqui, muda no check-in e no painel."
+        descricao="Mudou aqui, muda no check-in e no painel."
       />
 
-      <div className="space-y-4">
-        <ListaDeAreas areas={areas} contagens={contagens} />
-        <ListaDeHabitos habitos={habitos} areas={areas} metas={metas} />
-        <ListaDeMetas metas={metas} areas={areas} />
-      </div>
+      {erro ? (
+        <ErroDeCarga mensagem={erro} />
+      ) : !dados ? (
+        <Carregando />
+      ) : (
+        <div className="space-y-4">
+          <ListaDeAreas
+            areas={dados.areas}
+            contagens={contagens}
+            aoMudar={recarregar}
+          />
+          <ListaDeHabitos
+            habitos={dados.habitos}
+            areas={dados.areas}
+            metas={dados.metas}
+            aoMudar={recarregar}
+          />
+          <ListaDeMetas
+            metas={dados.metas}
+            areas={dados.areas}
+            aoMudar={recarregar}
+          />
+        </div>
+      )}
     </>
   );
 }

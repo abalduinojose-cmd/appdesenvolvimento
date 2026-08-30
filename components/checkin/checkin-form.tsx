@@ -32,6 +32,8 @@ type Props = {
   /** O seletor de data entra dentro do bloco de topo, não como caixa separada. */
   navegacao: React.ReactNode;
   children?: React.ReactNode;
+  /** Relê o dia depois de salvar: sem servidor, ninguém revalida por nós. */
+  aoMudar: () => Promise<void>;
 };
 
 export function FormularioDeCheckin({
@@ -40,6 +42,7 @@ export function FormularioDeCheckin({
   dia,
   navegacao,
   children,
+  aoMudar,
 }: Props) {
   const [resumo, setResumo] = useState<ResumoDoCheckin | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -98,6 +101,7 @@ export function FormularioDeCheckin({
 
       setResumo(resultado.resumo);
       reset(valores);
+      await aoMudar();
     });
   }
 

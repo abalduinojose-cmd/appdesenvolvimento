@@ -1,6 +1,8 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
+/**
+ * Mutações do app. Não são mais server actions: o site é estático, então elas
+ * rodam no navegador e falam direto com o Postgres. Quem chama recarrega os
+ * dados depois, no lugar do antigo revalidatePath.
+ */
 import type { ZodError } from "zod";
 
 import { repositorio } from "@/lib/data";
@@ -33,10 +35,6 @@ export async function salvarCheckin(
   } catch {
     return { ok: false, erro: "Não consegui salvar o dia. Tente de novo." };
   }
-
-  revalidatePath("/today");
-  revalidatePath("/");
-  revalidatePath("/history");
 
   const data = analise.data.entry_date;
   const desde = somarDias(data, -(DIAS_DE_HISTORICO - 1));

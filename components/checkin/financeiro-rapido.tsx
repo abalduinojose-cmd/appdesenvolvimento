@@ -23,10 +23,12 @@ export function FinanceiroRapido({
   data,
   categorias,
   lancamentos,
+  aoMudar,
 }: {
   data: ISODate;
   categorias: FinanceCategory[];
   lancamentos: FinanceEntry[];
+  aoMudar: () => Promise<void>;
 }) {
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -106,6 +108,9 @@ export function FinanceiroRapido({
         category_id: valores.category_id,
         description: "",
       });
+
+      // o otimista só sobrevive enquanto a transição corre: releia antes do fim
+      await aoMudar();
     });
   }
 
@@ -114,7 +119,11 @@ export function FinanceiroRapido({
     iniciar(async () => {
       aplicar({ tipo: "remover", id });
       const resultado = await excluirLancamento(id);
-      if (!resultado.ok) setErro(resultado.erro);
+      if (!resultado.ok) {
+        setErro(resultado.erro);
+        return;
+      }
+      await aoMudar();
     });
   }
 

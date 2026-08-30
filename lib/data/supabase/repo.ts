@@ -24,8 +24,8 @@ import type {
   UUID,
 } from "@/lib/data/types";
 import type { ISODate } from "@/lib/date";
+import { clienteDoNavegador } from "@/lib/supabase/browser";
 import { DONO } from "@/lib/supabase/config";
-import { clienteDeServidor } from "@/lib/supabase/server";
 
 type Resposta<T> = { data: T | null; error: { message: string } | null };
 
@@ -54,12 +54,12 @@ function usuarioAtual(): UUID {
 }
 
 /**
- * Adapter do Supabase. Fala o mesmo contrato da implementação local, então a
- * troca acontece só em lib/data/index.ts.
+ * Acesso ao banco, direto do navegador. Nenhuma consulta filtra por user_id à
+ * mão: há um dono só, e a RLS está aberta.
  */
 export const repositorioSupabase: Repositorio = {
   async perfil(): Promise<Profile> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     const id = usuarioAtual();
 
     return exigir(
@@ -69,7 +69,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async areas(): Promise<Area[]> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase.from("areas").select("*").order("sort_order"),
       "Não consegui ler as áreas",
@@ -77,7 +77,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async metas(opcoes): Promise<Goal[]> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     let consulta = supabase.from("goals").select("*").order("title");
 
     if (!opcoes?.incluirArquivadas) {
@@ -88,7 +88,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async habitos(opcoes): Promise<Habit[]> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     let consulta = supabase.from("habits").select("*").order("sort_order");
 
     if (!opcoes?.incluirInativos) {
@@ -99,7 +99,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async categoriasFinanceiras(): Promise<FinanceCategory[]> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase
         .from("finance_categories")
@@ -111,7 +111,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async diaComRegistros(data: ISODate): Promise<DiaComRegistros | null> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
 
     const { data: dia, error } = await supabase
       .from("daily_entries")
@@ -132,7 +132,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async dias(intervalo: Intervalo): Promise<DailyEntry[]> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase
         .from("daily_entries")
@@ -145,7 +145,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async registrosDeHabito(intervalo: Intervalo): Promise<RegistroDeHabito[]> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
 
     // o inner join traz a data do dia junto, que é o que o domínio precisa
     const linhas = exigir(
@@ -166,7 +166,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async lancamentos(intervalo: Intervalo): Promise<FinanceEntry[]> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase
         .from("finance_entries")
@@ -179,7 +179,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async salvarCheckin(checkin: CheckinParaSalvar): Promise<DiaComRegistros> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     const user_id = usuarioAtual();
 
     // upsert pela chave única (user_id, entry_date): reabrir o dia edita
@@ -228,7 +228,7 @@ export const repositorioSupabase: Repositorio = {
   async criarLancamento(
     lancamento: LancamentoParaSalvar,
   ): Promise<FinanceEntry> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     const user_id = usuarioAtual();
 
     return exigir(
@@ -245,7 +245,7 @@ export const repositorioSupabase: Repositorio = {
     id: UUID,
     lancamento: LancamentoParaSalvar,
   ): Promise<FinanceEntry> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase
         .from("finance_entries")
@@ -258,7 +258,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async removerLancamento(id: UUID): Promise<void> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     conferir(
       await supabase.from("finance_entries").delete().eq("id", id),
       "Não consegui excluir o lançamento",
@@ -266,7 +266,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async criarArea(area: AreaParaSalvar): Promise<Area> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     const user_id = usuarioAtual();
 
     const { count } = await supabase
@@ -284,7 +284,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async atualizarArea(id: UUID, area: AreaParaSalvar): Promise<Area> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase.from("areas").update(area).eq("id", id).select().single(),
       "Não consegui salvar a área",
@@ -292,7 +292,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async removerArea(id: UUID): Promise<void> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
 
     const [{ count: habitos }, { count: metas }] = await Promise.all([
       supabase
@@ -318,7 +318,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async criarMeta(meta: MetaParaSalvar): Promise<Goal> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     const user_id = usuarioAtual();
 
     return exigir(
@@ -332,7 +332,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async atualizarMeta(id: UUID, meta: MetaParaSalvar): Promise<Goal> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase.from("goals").update(meta).eq("id", id).select().single(),
       "Não consegui salvar a meta",
@@ -340,7 +340,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async definirStatusDaMeta(id: UUID, status: StatusDeMeta): Promise<Goal> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase
         .from("goals")
@@ -353,7 +353,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async removerMeta(id: UUID): Promise<void> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     // o hábito ligado fica solto, não some junto
     conferir(
       await supabase.from("habits").update({ goal_id: null }).eq("goal_id", id),
@@ -366,7 +366,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async criarHabito(habito: HabitoParaSalvar): Promise<Habit> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     const user_id = usuarioAtual();
 
     const { count } = await supabase
@@ -389,7 +389,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async atualizarHabito(id: UUID, habito: HabitoParaSalvar): Promise<Habit> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase
         .from("habits")
@@ -402,7 +402,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async definirAtividadeDoHabito(id: UUID, ativo: boolean): Promise<Habit> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     return exigir(
       await supabase
         .from("habits")
@@ -415,7 +415,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async removerHabito(id: UUID): Promise<void> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     // habit_logs cai junto pelo on delete cascade
     conferir(
       await supabase.from("habits").delete().eq("id", id),
@@ -426,7 +426,7 @@ export const repositorioSupabase: Repositorio = {
   async criarCategoria(
     categoria: CategoriaParaSalvar,
   ): Promise<FinanceCategory> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
     const user_id = usuarioAtual();
 
     const { count } = await supabase
@@ -448,7 +448,7 @@ export const repositorioSupabase: Repositorio = {
     id: UUID,
     categoria: CategoriaParaSalvar,
   ): Promise<FinanceCategory> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
 
     const { count } = await supabase
       .from("finance_entries")
@@ -482,7 +482,7 @@ export const repositorioSupabase: Repositorio = {
   },
 
   async removerCategoria(id: UUID): Promise<void> {
-    const supabase = await clienteDeServidor();
+    const supabase = clienteDoNavegador();
 
     const { count } = await supabase
       .from("finance_entries")
