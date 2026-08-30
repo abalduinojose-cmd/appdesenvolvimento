@@ -1,9 +1,28 @@
 import { Marca } from "@/components/shell/brand";
+import { BotaoDeSair } from "@/components/shell/sair";
 import { NavegacaoLateral } from "@/components/shell/sidebar-nav";
 import { BarraDeAbas } from "@/components/shell/tab-bar";
 import { AlternarTema } from "@/components/shell/theme-toggle";
+import { temSupabase } from "@/lib/supabase/config";
+import { clienteDeServidor } from "@/lib/supabase/server";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+/** Quem está logado, quando existe login. */
+async function identidade(): Promise<{ nome: string; detalhe: string }> {
+  if (!temSupabase()) return { nome: "Anderson", detalhe: "sessão local" };
+
+  const supabase = await clienteDeServidor();
+  const { data } = await supabase.auth.getUser();
+  const email = data.user?.email ?? "";
+
+  return {
+    nome: email ? email.split("@")[0]! : "Conta",
+    detalhe: email || "sessão ativa",
+  };
+}
+
+export async function AppShell({ children }: { children: React.ReactNode }) {
+  const usuario = await identidade();
+
   return (
     <div className="min-h-dvh">
       {/* duas camadas: a luz que dá profundidade e a malha que dá contexto */}
@@ -25,14 +44,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <NavegacaoLateral />
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-sidebar-border px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">Anderson</p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              sessão local
+        <div className="flex items-center justify-between gap-1 border-t border-sidebar-border px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{usuario.nome}</p>
+            <p className="dado-mono truncate text-[10px] text-muted-foreground">
+              {usuario.detalhe}
             </p>
           </div>
           <AlternarTema />
+          {temSupabase() && <BotaoDeSair />}
         </div>
       </aside>
 
