@@ -1,4 +1,3 @@
-import type { ISODate } from "@/lib/date";
 import type {
   Area,
   DailyEntry,
@@ -9,9 +8,36 @@ import type {
   Habit,
   Profile,
   RegistroDeHabito,
+  TipoDeLancamento,
+  UUID,
 } from "@/lib/data/types";
+import type { ISODate } from "@/lib/date";
 
 export type Intervalo = { de: ISODate; ate: ISODate };
+
+export type RegistroParaSalvar = {
+  habit_id: UUID;
+  done: boolean | null;
+  amount: number | null;
+};
+
+export type CheckinParaSalvar = {
+  entry_date: ISODate;
+  mood: number | null;
+  energy: number | null;
+  day_score: number | null;
+  notes: string | null;
+  habitos: RegistroParaSalvar[];
+};
+
+export type LancamentoParaSalvar = {
+  entry_date: ISODate;
+  kind: TipoDeLancamento;
+  /** Em reais, como o numeric(12,2) do banco. */
+  amount: number;
+  category_id: UUID;
+  description: string | null;
+};
 
 /**
  * Contrato único de acesso a dados. Hoje existe a implementação local em
@@ -30,4 +56,9 @@ export interface Repositorio {
   dias(intervalo: Intervalo): Promise<DailyEntry[]>;
   registrosDeHabito(intervalo: Intervalo): Promise<RegistroDeHabito[]>;
   lancamentos(intervalo: Intervalo): Promise<FinanceEntry[]>;
+
+  /** Upsert por (user_id, entry_date). Reabrir o mesmo dia não duplica linha. */
+  salvarCheckin(checkin: CheckinParaSalvar): Promise<DiaComRegistros>;
+  criarLancamento(lancamento: LancamentoParaSalvar): Promise<FinanceEntry>;
+  removerLancamento(id: UUID): Promise<void>;
 }
