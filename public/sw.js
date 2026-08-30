@@ -26,7 +26,8 @@ self.addEventListener("activate", (evento) => {
 
 function ehImutavel(url) {
   return (
-    url.pathname.startsWith("/_next/static/") ||
+    // includes e não startsWith: publicado em subpasta o caminho vem prefixado
+    url.pathname.includes("/_next/static/") ||
     /\.(png|svg|ico|woff2)$/.test(url.pathname)
   );
 }

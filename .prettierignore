@@ -2,3 +2,6 @@
 node_modules
 .data
 package-lock.json
+# saída do build de publicação
+out
+docs

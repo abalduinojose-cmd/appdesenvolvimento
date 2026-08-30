@@ -5,16 +5,15 @@
   "scripts": {
     "dev": "next dev --turbopack -p 5228",
     "build": "next build --turbopack",
-    "start": "next start -p 5228",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "seed": "node -e \"require('node:fs').rmSync('.data',{recursive:true,force:true})\" && echo base local removida, sera semeada no proximo acesso",
     "icones": "node scripts/gerar-icones.mjs",
-    "tipos": "supabase gen types typescript --linked > lib/data/types.gerados.ts"
+    "tipos": "supabase gen types typescript --linked > lib/data/types.gerados.ts",
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",

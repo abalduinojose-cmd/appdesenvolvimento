@@ -6,6 +6,7 @@ import {
 } from "next/font/google";
 
 import { RegistrarServiceWorker } from "@/components/shell/registrar-sw";
+import { BASE } from "@/lib/supabase/config";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
   },
   description: "Check-in diário de metas pessoais e profissionais.",
   applicationName: "Painel de metas",
-  manifest: "/manifest.webmanifest",
+  manifest: `${BASE}/manifest.webmanifest`,
   appleWebApp: {
     capable: true,
     title: "Painel",
