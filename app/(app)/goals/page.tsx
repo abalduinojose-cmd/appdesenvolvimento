@@ -1,27 +1,41 @@
-import { EmConstrucao } from "@/components/common/em-construcao";
 import { CabecalhoDaPagina } from "@/components/common/page-header";
+import { ListaDeAreas } from "@/components/goals/lista-de-areas";
+import { ListaDeHabitos } from "@/components/goals/lista-de-habitos";
+import { ListaDeMetas } from "@/components/goals/lista-de-metas";
+import { repositorio } from "@/lib/data";
 
 export const metadata = { title: "Metas" };
+export const dynamic = "force-dynamic";
 
-export default function PaginaDeMetas() {
+export default async function PaginaDeMetas() {
+  const repo = repositorio();
+
+  const [areas, habitos, metas] = await Promise.all([
+    repo.areas(),
+    repo.habitos({ incluirInativos: true }),
+    repo.metas({ incluirArquivadas: true }),
+  ]);
+
+  const contagens: Record<string, { habitos: number; metas: number }> = {};
+  for (const area of areas) {
+    contagens[area.id] = {
+      habitos: habitos.filter((habito) => habito.area_id === area.id).length,
+      metas: metas.filter((meta) => meta.area_id === area.id).length,
+    };
+  }
+
   return (
     <>
       <CabecalhoDaPagina
         titulo="Metas"
-        descricao="Áreas, metas e hábitos, incluindo janela, alvo e unidade."
+        descricao="Áreas, metas e hábitos. Mudou aqui, muda no check-in e no painel."
       />
 
-      <EmConstrucao
-        fase="Fase 4"
-        itens={[
-          "CRUD de áreas",
-          "CRUD de metas com prazo e direção",
-          "CRUD de hábitos com period, target e unit",
-          "Validação com Zod no cliente e na action",
-          "Arquivar em vez de excluir",
-          "Exclusão definitiva sob confirmação",
-        ]}
-      />
+      <div className="space-y-4">
+        <ListaDeAreas areas={areas} contagens={contagens} />
+        <ListaDeHabitos habitos={habitos} areas={areas} metas={metas} />
+        <ListaDeMetas metas={metas} areas={areas} />
+      </div>
     </>
   );
 }
