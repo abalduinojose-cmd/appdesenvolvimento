@@ -1,0 +1,2 @@
+# saída de build: byte a byte como o Next gerou, sem conversão de fim de linha
+docs/** -text
