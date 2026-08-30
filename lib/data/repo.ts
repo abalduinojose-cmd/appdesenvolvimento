@@ -2,13 +2,19 @@ import type {
   Area,
   DailyEntry,
   DiaComRegistros,
+  DirecaoDeMeta,
   FinanceCategory,
   FinanceEntry,
   Goal,
   Habit,
+  Janela,
   Profile,
+  Rastreio,
   RegistroDeHabito,
+  StatusDeMeta,
+  TipoDeArea,
   TipoDeLancamento,
+  TipoDeMeta,
   UUID,
 } from "@/lib/data/types";
 import type { ISODate } from "@/lib/date";
@@ -39,6 +45,42 @@ export type LancamentoParaSalvar = {
   description: string | null;
 };
 
+export type AreaParaSalvar = {
+  name: string;
+  kind: TipoDeArea;
+  color: string;
+};
+
+export type MetaParaSalvar = {
+  area_id: UUID;
+  title: string;
+  description: string | null;
+  type: TipoDeMeta;
+  target_value: number | null;
+  unit: string | null;
+  direction: DirecaoDeMeta;
+  start_date: ISODate;
+  due_date: ISODate | null;
+  status: StatusDeMeta;
+};
+
+export type HabitoParaSalvar = {
+  area_id: UUID;
+  goal_id: UUID | null;
+  title: string;
+  tracking: Rastreio;
+  unit: string | null;
+  period: Janela;
+  target: number;
+  weekdays: number[] | null;
+};
+
+export type CategoriaParaSalvar = {
+  name: string;
+  kind: TipoDeLancamento;
+  color: string;
+};
+
 /**
  * Contrato único de acesso a dados. Hoje existe a implementação local em
  * arquivo; o adapter do Supabase entra depois sem tocar em tela nem em action.
@@ -48,7 +90,7 @@ export type LancamentoParaSalvar = {
 export interface Repositorio {
   perfil(): Promise<Profile>;
   areas(): Promise<Area[]>;
-  metas(): Promise<Goal[]>;
+  metas(opcoes?: { incluirArquivadas?: boolean }): Promise<Goal[]>;
   habitos(opcoes?: { incluirInativos?: boolean }): Promise<Habit[]>;
   categoriasFinanceiras(): Promise<FinanceCategory[]>;
 
@@ -59,6 +101,32 @@ export interface Repositorio {
 
   /** Upsert por (user_id, entry_date). Reabrir o mesmo dia não duplica linha. */
   salvarCheckin(checkin: CheckinParaSalvar): Promise<DiaComRegistros>;
+
   criarLancamento(lancamento: LancamentoParaSalvar): Promise<FinanceEntry>;
+  atualizarLancamento(
+    id: UUID,
+    lancamento: LancamentoParaSalvar,
+  ): Promise<FinanceEntry>;
   removerLancamento(id: UUID): Promise<void>;
+
+  criarArea(area: AreaParaSalvar): Promise<Area>;
+  atualizarArea(id: UUID, area: AreaParaSalvar): Promise<Area>;
+  removerArea(id: UUID): Promise<void>;
+
+  criarMeta(meta: MetaParaSalvar): Promise<Goal>;
+  atualizarMeta(id: UUID, meta: MetaParaSalvar): Promise<Goal>;
+  definirStatusDaMeta(id: UUID, status: StatusDeMeta): Promise<Goal>;
+  removerMeta(id: UUID): Promise<void>;
+
+  criarHabito(habito: HabitoParaSalvar): Promise<Habit>;
+  atualizarHabito(id: UUID, habito: HabitoParaSalvar): Promise<Habit>;
+  definirAtividadeDoHabito(id: UUID, ativo: boolean): Promise<Habit>;
+  removerHabito(id: UUID): Promise<void>;
+
+  criarCategoria(categoria: CategoriaParaSalvar): Promise<FinanceCategory>;
+  atualizarCategoria(
+    id: UUID,
+    categoria: CategoriaParaSalvar,
+  ): Promise<FinanceCategory>;
+  removerCategoria(id: UUID): Promise<void>;
 }
