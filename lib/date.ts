@@ -45,3 +45,7 @@ export function formatarMesCurto(iso: ISODate): string {
 export function nomeDoDiaDaSemana(iso: ISODate): string {
   return format(paraData(iso), "EEEE", { locale: ptBR });
 }
+
+export function nomeDoMesCurto(iso: ISODate): string {
+  return format(paraData(iso), "MMM", { locale: ptBR });
+}

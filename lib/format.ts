@@ -71,3 +71,13 @@ export function formatarContagem(quantidade: number, unidade: string): string {
   const rotulo = quantidade === 1 ? (SINGULAR[unidade] ?? unidade) : unidade;
   return `${formatarNumero(quantidade)} ${rotulo}`;
 }
+
+const numeroCompacto = new Intl.NumberFormat("pt-BR", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** "34 mil" no eixo, para o rótulo não ser cortado. */
+export function formatarNumeroCompacto(valor: number): string {
+  return numeroCompacto.format(valor);
+}
