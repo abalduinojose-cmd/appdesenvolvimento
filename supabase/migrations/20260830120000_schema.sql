@@ -90,9 +90,10 @@ create table public.habits (
   sort_order integer not null default 1,
   created_at timestamptz not null default now(),
   constraint dias_so_na_janela_diaria check (weekdays is null or period = 'day'),
+  -- operador de contido em, porque check constraint não aceita subquery
   constraint dias_validos check (
     weekdays is null
-    or (select bool_and(dia between 0 and 6) from unnest(weekdays) as dia)
+    or weekdays <@ array[0, 1, 2, 3, 4, 5, 6]::smallint[]
   )
 );
 
