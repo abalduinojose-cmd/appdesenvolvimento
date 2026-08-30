@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+
+import { RegistrarServiceWorker } from "@/components/shell/registrar-sw";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -20,6 +22,14 @@ export const metadata: Metadata = {
     template: "%s · Painel de metas",
   },
   description: "Check-in diário de metas pessoais e profissionais.",
+  applicationName: "Painel de metas",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Painel",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -48,7 +58,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: scriptDeTema }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <RegistrarServiceWorker />
+      </body>
     </html>
   );
 }

@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "seed": "node -e \"require('node:fs').rmSync('.data',{recursive:true,force:true})\" && echo base local removida, sera semeada no proximo acesso"
+    "seed": "node -e \"require('node:fs').rmSync('.data',{recursive:true,force:true})\" && echo base local removida, sera semeada no proximo acesso",
+    "icones": "node scripts/gerar-icones.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
