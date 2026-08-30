@@ -5,22 +5,20 @@ Next.js 15 (App Router), React 19, TypeScript strict, Tailwind v4, shadcn/ui
 sobre Radix, Zod, react-hook-form, Recharts e date-fns no fuso
 `America/Sao_Paulo`.
 
+O app é exportado como site estático e publicado no GitHub Pages. Não há
+servidor: o navegador fala direto com o Postgres do Supabase.
+
 ## Rodar local
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-O app sobe em http://localhost:5228.
-
-Na primeira execução o app cria `.data/db.json` com um ano de dados semeados
-(hábitos, check-ins e lançamentos financeiros). O arquivo fica fora do git.
-Para recomeçar do zero:
-
-```bash
-npm run seed
-```
+Preencha as duas variáveis do `.env.local` antes de subir. O app abre em
+http://localhost:5228 e lê o mesmo banco da versão publicada. Sem as
+variáveis as telas mostram erro de carga: não existe mais base local.
 
 > Não rode `npm run build` com o `npm run dev` de pé: os dois escrevem em
 > `.next` e o servidor de desenvolvimento passa a responder 500. Se acontecer,
@@ -35,54 +33,58 @@ npm run seed
 | `/goals`   | CRUD de áreas, metas e hábitos                                   |
 | `/finance` | livro-caixa com filtros, totais, CSV e CRUD de categorias        |
 | `/history` | check-ins do período, com busca na anotação                      |
-| `/login`   | magic link, ligado só quando o Supabase entrar                   |
 
 ## Scripts
 
-| comando             | o que faz                              |
-| ------------------- | -------------------------------------- |
-| `npm run dev`       | servidor de desenvolvimento na 5228    |
-| `npm run build`     | build de produção                      |
-| `npm run typecheck` | `tsc --noEmit`                         |
-| `npm run lint`      | ESLint                                 |
-| `npm run test`      | Vitest sobre `lib/domain`              |
-| `npm run format`    | Prettier                               |
-| `npm run seed`      | apaga a base local para semear de novo |
-| `npm run icones`    | regera os PNG do PWA a partir da marca |
+| comando               | o que faz                                    |
+| --------------------- | -------------------------------------------- |
+| `npm run dev`         | servidor de desenvolvimento na 5228          |
+| `npm run build`       | build de produção, sai em `out/`             |
+| `npm run build:pages` | build com basePath e cópia para `docs/`      |
+| `npm run typecheck`   | `tsc --noEmit`                               |
+| `npm run lint`        | ESLint                                       |
+| `npm run test`        | Vitest sobre `lib/domain`                    |
+| `npm run format`      | Prettier                                     |
+| `npm run icones`      | regera os PNG do PWA a partir da marca       |
+| `npm run tipos`       | gera os tipos do banco em `types.gerados.ts` |
 
 ## Estrutura
 
 ```
 app/
   (app)/            painel, hoje, metas, finanças, histórico
-  (auth)/login/     magic link
   manifest.ts       manifesto do PWA
-actions/            server actions
+actions/            mutações, chamadas do navegador
 components/
   ui/               shadcn
   shell/            navegação, marca, tema
-  common/           blocos reaproveitados
+  common/           blocos reaproveitados, carregando e erro
   checkin/ dashboard/ goals/ finance/ history/
 lib/
   domain/           regras puras e testáveis (streak, progresso, ritmo, dinheiro)
-  data/             contrato do repositório, tipos das linhas e implementações
-  schemas/          Zod compartilhado entre formulário e action
+  data/             contrato do repositório, tipos das linhas e adapter
+  supabase/         cliente do navegador e configuração
+  schemas/          Zod compartilhado entre formulário e mutação
+  use-dados.ts      busca no cliente e recarga depois de gravar
   date.ts           fuso, ISODate e formatação
   format.ts         moeda, número e percentual em pt-BR
-scripts/            geração dos ícones
+scripts/            geração dos ícones e build de publicação
+docs/               saída do build publicada pelo Pages, não editar à mão
 tests/              Vitest sobre lib/domain
 ```
 
 ## Camada de dados
 
-`lib/data/repo.ts` define o contrato. Hoje a implementação é `lib/data/mock/`,
-que persiste em `.data/db.json`. O adapter do Supabase entra em
-`lib/data/supabase/` na última fase, e a troca acontece só em
-`lib/data/index.ts`: nenhuma página ou server action precisa mudar.
+`lib/data/repo.ts` define o contrato e `lib/data/supabase/repo.ts` é a única
+implementação. A troca acontece em `lib/data/index.ts`: nenhuma tela conhece o
+Supabase.
 
-Os tipos em `lib/data/types.ts` espelham o schema alvo do Postgres. Quando o
-banco existir, eles são substituídos por `supabase gen types typescript` e o
-compilador aponta qualquer divergência.
+Como não há servidor, cada página é Client Component e busca os dados com
+`useDados`. Depois de gravar, quem gravou chama `recarregar()`, no lugar do
+antigo `revalidatePath`.
+
+Os tipos em `lib/data/types.ts` espelham o schema do Postgres. `npm run tipos`
+gera `lib/data/types.gerados.ts` para conferir divergências no compilador.
 
 ## Convenções
 
@@ -92,13 +94,12 @@ compilador aponta qualquer divergência.
   (`lib/domain/money.ts`). Nada de ponto flutuante em valor financeiro.
 - A semana começa na segunda, e a janela corrente em andamento não quebra
   streak.
-- Client Component só onde há estado, evento ou API de browser. Server
-  Component não passa função para Client Component: formatação viaja como
-  descritor.
-- Páginas que leem dados são `force-dynamic`, senão o build congela o "hoje".
+- O "hoje" é lido no navegador, então nada congela no build.
 - Cor de gráfico sai de `--chart-1` a `--chart-6`, em ordem fixa e validada
   para daltonismo nos dois temas. Verde, âmbar e vermelho são reservados para
   estado.
+- Texto acentuado não vai para o SQL Editor pela área de transferência do
+  Windows: os acentos chegam quebrados no banco. Use `supabase db push`.
 
 ## PWA
 
@@ -107,6 +108,10 @@ início. O service worker em `public/sw.js` guarda só o que é imutável (pacot
 com hash e ícones); HTML e dados nunca entram no cache, e ele só é registrado
 em produção.
 
+Publicado em subpasta, o `basePath` não entra sozinho nos caminhos de dentro do
+manifesto nem no registro do worker: os dois colam o prefixo à mão a partir de
+`BASE`, em `lib/supabase/config.ts`.
+
 Para mudar a marca, edite `scripts/gerar-icones.mjs` e rode `npm run icones`.
 
 ## Acesso
@@ -114,33 +119,28 @@ Para mudar a marca, edite `scripts/gerar-icones.mjs` e rode `npm run icones`.
 O app **não tem login**, por decisão do dono. Não há tela de entrar, nem senha,
 nem link por e-mail: quem abre a URL usa o painel.
 
-Duas coisas seguram isso na prática, e vale saber quais são:
+Como o site é estático e público, isso tem um custo que precisa estar escrito:
 
-1. **A chave do banco não vai para o navegador.** As variáveis são
-   `SUPABASE_URL` e `SUPABASE_ANON_KEY`, sem o prefixo `NEXT_PUBLIC_`, então
-   elas ficam só no servidor. Todo acesso a dado acontece em Server Component
-   ou server action.
-2. **A RLS continua ligada**, com políticas que liberam a role `anon`. No dia
-   em que houver login, é trocar `using (true)` por
-   `(select auth.uid()) = user_id` e nada mais muda: a coluna `user_id` já
-   existe em todas as tabelas.
+1. **A chave anônima está no bundle.** Ela precisa do prefixo `NEXT_PUBLIC_`
+   para entrar no JavaScript em tempo de build, e esse JavaScript é baixável
+   por qualquer um que abra o endereço.
+2. **A RLS está ligada, mas aberta.** As políticas liberam a role `anon` em
+   leitura e escrita. É deliberado, e está comentado nas migrations.
 
-O que isso significa: **quem tiver a URL do app tem acesso total**, de leitura e
-de escrita. Não compartilhe o link e não deixe a aba aberta em máquina de
-terceiros.
+Ou seja: **quem tiver o endereço tem acesso total**, de leitura e de escrita.
+Não divulgue o link e não deixe a aba aberta em máquina de terceiros.
+
+No dia em que houver login, é trocar `using (true)` por
+`(select auth.uid()) = user_id` e ligar o Auth: a coluna `user_id` já existe em
+todas as tabelas.
 
 ## Supabase
-
-O app roda sem Supabase: sem as variáveis, ele usa a base local. Assim que
-`SUPABASE_URL` e `SUPABASE_ANON_KEY` existirem, o mesmo código passa a falar
-com o Postgres. Quem decide é `lib/data/index.ts`, e nenhuma tela muda.
 
 ### 1. Criar o projeto
 
 1. Em [supabase.com](https://supabase.com), crie um projeto na região
    South America (São Paulo).
-2. Em **Project Settings → API**, copie a _Project URL_ e a chave _anon
-   public_.
+2. Em **Project Settings → API**, copie a _Project URL_ e a chave _publishable_.
 3. Crie o `.env.local` a partir do `.env.example` e cole as duas.
 
 ### 2. Rodar as migrations
@@ -153,22 +153,11 @@ npx supabase db push
 As migrations em `supabase/migrations/` criam, nesta ordem: o schema com os
 enums, as tabelas e os índices; a RLS; as funções `habit_streaks` e
 `habit_period_progress` e as views `goal_progress`, `finance_monthly` e
-`finance_monthly_by_category`; e a configuração inicial, que entra na própria
-migration.
+`finance_monthly_by_category`; e a configuração inicial.
 
 **O banco nasce zerado de propósito.** Só a configuração é semeada: as áreas,
 os cinco hábitos, a meta financeira e as nove categorias. Nenhum check-in,
 nenhum lançamento. O primeiro número é o do primeiro dia de verdade.
-
-### 3. Gerar os tipos
-
-```bash
-npm run tipos
-```
-
-Isso escreve `lib/data/types.gerados.ts`. Compare com `lib/data/types.ts`, que
-foi escrito à mão espelhando o schema: qualquer divergência aparece no
-compilador.
 
 ### Plano gratuito
 
@@ -176,26 +165,23 @@ O projeto **pausa depois de sete dias sem acesso**, e quando isso acontece o
 hostname sai do DNS e o app passa a falhar calado. Usar o painel todo dia já
 evita. Se pausar, é só reativar pelo dashboard.
 
-## GitHub e Vercel
+## Publicar no GitHub Pages
 
 O CI em `.github/workflows/ci.yml` roda `install`, `typecheck`, `lint`,
-`format:check` e `test` em PR e em push na `main`.
+`format:check` e `test` em PR e em push na `main`. Ele não publica.
+
+A publicação é um build local commitado:
 
 ```bash
-gh auth login
-gh repo create painel-metas --private --source . --push
+npm run build:pages
 ```
 
-Na Vercel, importe o repositório e configure `SUPABASE_URL` e
-`SUPABASE_ANON_KEY`. Nenhuma chave é versionada.
+`scripts/build-pages.mjs` roda o build com `BASE_PATH=/appdesenvolvimento`,
+copia `out/` para `docs/`, cria o `.nojekyll` (sem ele o Pages ignora `_next`)
+e duplica o `index.html` em `404.html`. Depois é só commitar `docs/` e dar
+push.
 
-## Dados de demonstração
+Em **Settings → Pages**, a origem é o branch `main` e a pasta `/docs`. O
+endereço final é https://abalduinojose-cmd.github.io/appdesenvolvimento/.
 
-A base local nasce vazia. Para ver as telas cheias em desenvolvimento:
-
-```bash
-npm run seed
-COM_HISTORICO=1 npm run dev
-```
-
-Isso semeia um ano de dados falsos. Sem a variável, tudo começa zerado.
+Publicar de outra subpasta é mudar `BASE_PATH`: nada mais depende do nome.
